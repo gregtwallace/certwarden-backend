@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 
-VER=3.1.6
+VER=3.1.7
 
 PROJECT_NAME="acme.sh"
 
@@ -547,7 +547,8 @@ _exists() {
   fi
 
   if eval type type >/dev/null 2>&1; then
-    eval type "$cmd" >/dev/null 2>&1
+    #quoted for eval: the name must not be parsed as shell code
+    eval 'type "$cmd"' >/dev/null 2>&1
   elif command >/dev/null 2>&1; then
     command -v "$cmd" >/dev/null 2>&1
   else
@@ -666,8 +667,15 @@ _hex_dump() {
     xxd -ps -c 20 -i | sed "s/ 0x/ /g" | tr -d ",\n" | tr -s " "
   else
     _debug3 "using _ascii_hex"
-    str=$(cat)
-    _ascii_hex "$str"
+    #line by line: the cut -c in _ascii_hex works per line, and a $(cat)
+    #capture would drop the trailing newlines (illumos without od in PATH)
+    while IFS= read -r _hd_line; do
+      _ascii_hex "$_hd_line"
+      printf " 0a"
+    done
+    if [ -n "$_hd_line" ]; then
+      _ascii_hex "$_hd_line"
+    fi
   fi
 }
 
@@ -907,7 +915,12 @@ _json_encode() {
   _j_str="$(sed 's/"/\\"/g' | sed "s/\r/\\r/g")"
   _debug3 "_json_encode"
   _debug3 "_j_str" "$_j_str"
-  echo "$_j_str" | _hex_dump | _lower_case | sed 's/0a/5c 6e/g' | tr -d ' ' | _h2b | tr -d "\r\n"
+  #printf, not echo: dash's echo interprets backslash escapes and would
+  #collapse the \\ sequences (e.g. Telegram MarkdownV2 escapes, issue 7212)
+  _j_hex="$(printf "%s\n" "$_j_str" | _hex_dump | _lower_case)"
+  #the hex line must end with a newline: Solaris sed drops an unterminated
+  #last line, which emptied the whole output
+  printf "%s\n" "$_j_hex" | sed 's/0a/5c 6e/g' | tr -d ' ' | _h2b | tr -d "\r\n"
 }
 
 #from: http:\/\/  to http://
@@ -915,7 +928,7 @@ _json_decode() {
   _j_str="$(sed 's#\\/#/#g')"
   _debug3 "_json_decode"
   _debug3 "_j_str" "$_j_str"
-  echo "$_j_str"
+  printf "%s\n" "$_j_str"
 }
 
 #extract the authorization URLs from an order response on stdin, as a
@@ -2140,6 +2153,7 @@ _resethttp() {
   __HTTP_INITIALIZED=""
   _ACME_CURL=""
   _ACME_WGET=""
+  _ACME_WGET2=""
   ACME_HTTP_NO_REDIRECTS=""
 }
 
@@ -2190,7 +2204,15 @@ _inithttp() {
   fi
 
   if [ -z "$_ACME_WGET" ] && _exists "wget"; then
-    _ACME_WGET="wget -q"
+    #wget2, the wget of Fedora 40 and later, prints nothing for -S under -q,
+    #so it runs without -q and _wget2_fix_header cleans up after it
+    _ACME_WGET2=""
+    if _contains "$(wget --version 2>&1 | _head_n 1)" "Wget2"; then
+      _ACME_WGET2=1
+      _ACME_WGET="wget"
+    else
+      _ACME_WGET="wget -q"
+    fi
     if [ "$ACME_USE_IPV6_REQUESTS" ]; then
       _ACME_WGET="$_ACME_WGET --inet6-only "
     elif [ "$ACME_USE_IPV4_REQUESTS" ]; then
@@ -2200,7 +2222,8 @@ _inithttp() {
       _ACME_WGET="$_ACME_WGET --max-redirect 0 "
     fi
     if [ "$DEBUG" ] && [ "$DEBUG" -ge "2" ]; then
-      if [ "$_ACME_WGET" ] && _contains "$($_ACME_WGET --help 2>&1)" "--debug"; then
+      #the -d demultiplexing after each request expects wget 1.x output
+      if [ -z "$_ACME_WGET2" ] && _contains "$($_ACME_WGET --help 2>&1)" "--debug"; then
         _ACME_WGET="$_ACME_WGET -d "
       fi
     fi
@@ -2218,6 +2241,30 @@ _inithttp() {
 
   __HTTP_INITIALIZED=1
 
+}
+
+#stdin: what wget2 -S wrote to stderr. Prints the response headers the way
+#curl --dump-header writes them. wget2 frames every header block with lines of
+#its own ("[0] Downloading ...", "# got header ...", and after the block
+#"HTTP response 200 OK [url]", which callers would take for the status line),
+#and prints no header block at all for a response without a body (a 204, the
+#empty 200 of a revocation): then only the status line can be rebuilt, from
+#the last "HTTP [ERROR ]response" line, with HTTP/1.1 assumed.
+_wget2_headers() {
+  _w2h_in="$(cat)"
+  _w2h_cr="$(printf '\r')"
+  _w2h_blocks="$(printf "%s\n" "$_w2h_in" | sed -n "/^HTTP /d; /^HTTP\//,/^$_w2h_cr*\$/p")"
+  if [ "$_w2h_blocks" ]; then
+    printf "%s\n" "$_w2h_blocks"
+  else
+    printf "%s\n" "$_w2h_in" | sed -n 's/^HTTP ERROR response /HTTP response /; s/^HTTP response \([0-9][0-9]*\).*$/HTTP\/1.1 \1/p' | _tail_n 1
+  fi
+}
+
+#rewrite $HTTP_HEADER after a wget2 request, see _wget2_headers
+_wget2_fix_header() {
+  _w2f_headers="$(_wget2_headers <"$HTTP_HEADER")"
+  printf "%s\n" "$_w2f_headers" >"$HTTP_HEADER"
 }
 
 # body  url [needbase64] [POST|PUT|DELETE] [ContentType]
@@ -2315,7 +2362,15 @@ _post() {
           response="$($_WGET -S -O - --user-agent="$USER_AGENT" --header "$_H5" --header "$_H4" --header "$_H3" --header "$_H2" --header "$_H1" --post-data="$body" "$_post_url" 2>"$HTTP_HEADER")"
         fi
       elif [ "$httpmethod" = "HEAD" ]; then
-        if [ "$_postContentType" ]; then
+        if [ "$_ACME_WGET2" ]; then
+          #wget2 prints no headers for a HEAD response, not even with -S, but
+          #--save-headers writes them into the -O file
+          if [ "$_postContentType" ]; then
+            response="$($_WGET --method HEAD --save-headers -O "$HTTP_HEADER" --user-agent="$USER_AGENT" --header "$_H5" --header "$_H4" --header "$_H3" --header "$_H2" --header "$_H1" --header "Content-Type: $_postContentType" "$_post_url" 2>/dev/null)"
+          else
+            response="$($_WGET --method HEAD --save-headers -O "$HTTP_HEADER" --user-agent="$USER_AGENT" --header "$_H5" --header "$_H4" --header "$_H3" --header "$_H2" --header "$_H1" "$_post_url" 2>/dev/null)"
+          fi
+        elif [ "$_postContentType" ]; then
           response="$($_WGET --spider -S -O - --user-agent="$USER_AGENT" --header "$_H5" --header "$_H4" --header "$_H3" --header "$_H2" --header "$_H1" --header "Content-Type: $_postContentType" --post-data="$body" "$_post_url" 2>"$HTTP_HEADER")"
         else
           response="$($_WGET --spider -S -O - --user-agent="$USER_AGENT" --header "$_H5" --header "$_H4" --header "$_H3" --header "$_H2" --header "$_H1" --post-data="$body" "$_post_url" 2>"$HTTP_HEADER")"
@@ -2340,6 +2395,9 @@ _post() {
       # Demultiplex wget debug output
       cat "$HTTP_HEADER" >&2
       _sed_i '/^[^ ][^ ]/d; /^ *$/d' "$HTTP_HEADER"
+    fi
+    if [ "$_ACME_WGET2" ]; then
+      _wget2_fix_header
     fi
     # remove leading whitespaces from header to match curl format
     _sed_i 's/^  //g' "$HTTP_HEADER"
@@ -2434,6 +2492,9 @@ _post_file() {
       cat "$HTTP_HEADER" >&2
       _sed_i '/^[^ ][^ ]/d; /^ *$/d' "$HTTP_HEADER"
     fi
+    if [ "$_ACME_WGET2" ]; then
+      _wget2_fix_header
+    fi
     # remove leading whitespaces from header to match curl format
     _sed_i 's/^  //g' "$HTTP_HEADER"
   else
@@ -2500,6 +2561,9 @@ _get() {
         # Demultiplex wget debug output
         cat "$HTTP_HEADER" >&2
         _sed_i '/^[^ ][^ ]/d; /^ *$/d' "$HTTP_HEADER"
+      fi
+      if [ "$_ACME_WGET2" ]; then
+        _wget2_fix_header
       fi
       # remove leading whitespaces from header to match curl format
       _sed_i 's/^  //g' "$HTTP_HEADER"
@@ -2687,10 +2751,6 @@ _send_signed_request() {
         _debug2 _headers "$_headers"
         _CACHED_NONCE="$(echo "$_headers" | grep -i "Replay-Nonce:" | _head_n 1 | tr -d "\r\n " | cut -d ':' -f 2)"
       fi
-      if [ "$?" != "0" ]; then
-        _err "Cannot connect to $nonceurl to get nonce."
-        return 1
-      fi
     else
       _debug2 "Use _CACHED_NONCE" "$_CACHED_NONCE"
     fi
@@ -2729,11 +2789,19 @@ _send_signed_request() {
     _debug3 body "$body"
 
     response="$(_post "$body" "$url" "$needbase64" "POST" "$__request_conent_type")"
+    _post_ret="$?"
     _CACHED_NONCE=""
 
-    if [ "$?" != "0" ]; then
-      _err "Cannot make POST request to $url"
-      return 1
+    #A transport failure (curl 7, 28, 35, ...) brings no answer at all. Issue
+    #7320: the status was tested only after the line above had reset it, so
+    #such a failure went on as a success, the code read from whatever
+    #$HTTP_HEADER still held, and the caller blamed the CA ("Finalize code was
+    #not 200"). Retry it the way a gateway error is retried, with a new nonce.
+    if [ "$_post_ret" != "0" ]; then
+      _sleep_post_retry_sec="$(_retry_backoff_sec "$_request_retry_times")"
+      _info "Cannot make POST request to $url, let's try again. Sleeping for $_sleep_post_retry_sec seconds. ($_request_retry_times/$MAX_REQUEST_RETRY_TIMES)"
+      _sleep "$_sleep_post_retry_sec"
+      continue
     fi
 
     responseHeaders="$(cat "$HTTP_HEADER")"
@@ -2800,6 +2868,35 @@ _sed_escape_rhs() {
   sed -e 's/\\/\\\\/g' -e 's/&/\\&/g' -e 's/|/\\|/g'
 }
 
+#_write_conf  file  content
+#Replace the conf file with the content.
+#Redirecting straight into the conf truncates it before anything is written, so
+#a failed write (e.g. no space left on device) left an empty conf and the cert
+#could not be renewed any more (#7247). Write a temp file next to the conf and
+#rename it over the conf only after the content is verified.
+_write_conf() {
+  __w_conf="$1"
+  __w_text="$2"
+  __w_tmp="$__w_conf.$$.tmp"
+  #cp -p, so the temp file carries the mode and owner of the conf
+  if ! cp -p "$__w_conf" "$__w_tmp" 2>/dev/null ||
+    ! printf -- "%s\n" "$__w_text" 2>/dev/null >"$__w_tmp" ||
+    [ "$(cat "$__w_tmp")" != "$__w_text" ]; then
+    rm -f "$__w_tmp"
+    return 1
+  fi
+  if [ ! -L "$__w_conf" ] && mv -f "$__w_tmp" "$__w_conf" 2>/dev/null; then
+    return 0
+  fi
+  #a symlink or a bind mounted file cannot be renamed over, write in place
+  if ! cat "$__w_tmp" 2>/dev/null >"$__w_conf"; then
+    #the conf may be truncated now, the temp file is the only complete copy
+    _err "Cannot write $__w_conf, the new content is kept in $__w_tmp"
+    return 1
+  fi
+  rm -f "$__w_tmp"
+}
+
 #setopt "file"  "opt"  "="  "value" [";"]
 _setopt() {
   __conf="$1"
@@ -2826,39 +2923,37 @@ _setopt() {
     return 1
     ;;
   esac
-  if [ -n "$(_tail_c 1 <"$__conf")" ]; then
-    echo >>"$__conf"
+  if ! __text="$(cat "$__conf")"; then
+    _err "Cannot read $__conf."
+    return 1
   fi
-
+  __old_text="$__text"
+  #build the new content first and write it once through _write_conf:
+  #redirecting straight into the conf truncates it before anything is
+  #written, so a failing sed (#2426) or a failing write (#7247) left a
+  #truncated conf, and a short append left a half written line
+  __sed_err=""
   if grep -n "^$__opt$__sep" "$__conf" >/dev/null; then
     _debug3 OK
     __val="$(printf -- "%s\n" "$__val" | _sed_escape_rhs)"
-    text="$(cat "$__conf")"
-    #capture first, write only on success: redirecting sed straight into the
-    #conf file truncates it before sed runs, so a failing sed (e.g. on an
-    #unescaped special character in the value) wiped the whole conf (#2426)
-    if __text="$(printf -- "%s\n" "$text" | sed "s|^$__opt$__sep.*$|$__opt$__sep$__val$__end|")"; then
-      printf -- "%s\n" "$__text" >"$__conf"
-    else
-      _err "Cannot save '$__opt' to $__conf."
-      return 1
-    fi
-
+    __text="$(printf -- "%s\n" "$__text" | sed "s|^$__opt$__sep.*$|$__opt$__sep$__val$__end|")" || __sed_err=1
   elif grep -n "^#$__opt$__sep" "$__conf" >/dev/null; then
     __val="$(printf -- "%s\n" "$__val" | _sed_escape_rhs)"
-    text="$(cat "$__conf")"
-    if __text="$(printf -- "%s\n" "$text" | sed "s|^#$__opt$__sep.*$|$__opt$__sep$__val$__end|")"; then
-      printf -- "%s\n" "$__text" >"$__conf"
-    else
-      _err "Cannot save '$__opt' to $__conf."
-      return 1
-    fi
-
+    __text="$(printf -- "%s\n" "$__text" | sed "s|^#$__opt$__sep.*$|$__opt$__sep$__val$__end|")" || __sed_err=1
   else
     _debug3 APP
-    #printf, not echo: dash's builtin echo interprets backslash escapes in
-    #the value and would corrupt it
-    printf -- "%s\n" "$__opt$__sep$__val$__end" >>"$__conf"
+    __text="$__text${__text:+$__nl}$__opt$__sep$__val$__end"
+  fi
+  if [ -z "$__sed_err" ] && [ "$__text" = "$__old_text" ]; then
+    #the value is already saved: callers re-save the same values on every
+    #run, and each write is a temp file plus a rename, which is slow on
+    #some storage (#7335)
+    _debug3 "Unchanged, skip writing $__conf"
+    return 0
+  fi
+  if [ "$__sed_err" ] || ! _write_conf "$__conf" "$__text"; then
+    _err "Cannot save '$__opt' to $__conf."
+    return 1
   fi
   _debug3 "$(grep -n "^$__opt$__sep" "$__conf")"
 }
@@ -2873,6 +2968,15 @@ _save_conf() {
   if [ "$_sdvalue" ] && [ "$_b64encode" ]; then
     _sdvalue="${B64CONF_START}$(printf "%s" "${_sdvalue}" | _base64)${B64CONF_END}"
   fi
+  #The value is written between single quotes and the conf is sourced (or
+  #eval'ed by _read_conf), so a single quote in it must be written as '\''.
+  #Unescaped, it ended the quoting and the rest of the value ran as shell
+  #code, e.g. a finalize url from the CA holding  ';cmd;'
+  case "$_sdvalue" in
+  *"'"*)
+    _sdvalue="$(printf "%s\n" "$_sdvalue" | sed "s/'/'\\\\''/g")"
+    ;;
+  esac
   if [ "$_s_c_f" ]; then
     _setopt "$_s_c_f" "$_sdkey" "=" "'$_sdvalue'"
   else
@@ -2885,10 +2989,22 @@ _clear_conf() {
   _c_c_f="$1"
   _sdkey="$2"
   if [ "$_c_c_f" ]; then
-    _conf_data="$(cat "$_c_c_f")"
+    _c_c_old="$(cat "$_c_c_f")"
     #printf, not echo: dash's builtin echo interprets backslash escapes and
     #would corrupt saved values that contain them on every rewrite
-    printf -- "%s\n" "$_conf_data" | sed "/^$_sdkey *=.*$/d" >"$_c_c_f"
+    if ! _conf_data="$(printf -- "%s\n" "$_c_c_old" | sed "/^$_sdkey *=.*$/d")"; then
+      _err "Cannot clear '$_sdkey' in $_c_c_f."
+      return 1
+    fi
+    #the key is not there, the usual case for the legacy keys cleared on
+    #every _savedeployconf: nothing to write (#7335)
+    if [ "$_conf_data" = "$_c_c_old" ]; then
+      return 0
+    fi
+    if ! _write_conf "$_c_c_f" "$_conf_data"; then
+      _err "Cannot clear '$_sdkey' in $_c_c_f."
+      return 1
+    fi
   else
     _err "Config file is empty, cannot clear"
   fi
@@ -3365,7 +3481,16 @@ __initHome() {
 
   if [ -z "$ACCOUNT_CONF_PATH" ]; then
     if [ -f "$_DEFAULT_ACCOUNT_CONF_PATH" ]; then
+      #Same as in _initpath: keep the live ACCOUNT_EMAIL across the sourcing,
+      #so that the -m address _process() exported is not replaced by the
+      #saved one. _process() calls __initHome directly, after the option
+      #loop, so this is the sourcing that -m used to lose to.
+      #The saved HTTPS_INSECURE is ignored, see _initpath.
+      _ih_account_email="$ACCOUNT_EMAIL"
+      _ih_https_insecure="$HTTPS_INSECURE"
       . "$_DEFAULT_ACCOUNT_CONF_PATH"
+      ACCOUNT_EMAIL="$_ih_account_email"
+      HTTPS_INSECURE="$_ih_https_insecure"
     fi
   fi
 
@@ -3470,16 +3595,63 @@ _clearCA() {
   export ACCOUNT_JSON_PATH=
 }
 
+#url [keepquery]
+#prints the dir of the CA behind an ACME directory URL, relative to CA_HOME:
+#"host/path", without the port. The query string is left out: it does not
+#name another CA. DigiCert takes "?action=renew&orderId=N" on its directory
+#URL to act on one existing order, and the account is the same one (#7368).
+#"keepquery" gives the dir as it was before, with the query string in it.
+_ca_dir_name() {
+  _cdn_url="$1"
+  if [ -z "$2" ]; then
+    _cdn_url="$(printf "%s\n" "$_cdn_url" | cut -d '?' -f 1)"
+  fi
+  _cdn_host="$(printf "%s\n" "$_cdn_url" | cut -d : -f 2 | tr -s / | cut -d / -f 2)"
+  _cdn_path="$(printf "%s\n" "$_cdn_url" | cut -d : -f 2- | tr -s / | cut -d / -f 3-)"
+  printf "%s\n" "$_cdn_host/$_cdn_path"
+}
+
 #[domain]  [keylength or isEcc flag]
+#Tell, once per run, that the HTTPS_INSECURE an older version saved to
+#account.conf is ignored now. The line is removed on the next successful issue
+#or renew; until then the warning says what to use instead.
+__warn_saved_insecure() {
+  if [ "$_SAVED_INSECURE_WARNED" ] || [ ! -f "$ACCOUNT_CONF_PATH" ]; then
+    return 0
+  fi
+  if grep "^HTTPS_INSECURE=" "$ACCOUNT_CONF_PATH" >/dev/null 2>&1; then
+    _SAVED_INSECURE_WARNED=1
+    _info "$(__red "The HTTPS_INSECURE saved in $ACCOUNT_CONF_PATH is ignored: --insecure now applies to the current run only.")"
+    _info "$(__red "For a CA with a private root use --ca-bundle instead, which is saved.")"
+  fi
+}
+
 _initpath() {
   domain="$1"
   _ilength="$2"
+
+  #Keep the live ACCOUNT_EMAIL, the one -m exported in _process() or the
+  #caller put in the environment. account.conf is sourced twice below (here
+  #and inside __initHome), and a sourced assignment would overwrite it with
+  #the saved address, so -m silently lost to whatever account.conf held.
+  #The saved address is not lost either way: _getAccountEmail() reads it
+  #with _readaccountconf as its last resort, after the per-CA CA_EMAIL.
+  _cli_account_email="$ACCOUNT_EMAIL"
+  #Same for HTTPS_INSECURE, but here the saved value is ignored for good:
+  #--insecure (or HTTPS_INSECURE in the environment) applies to this run
+  #only. Older versions saved it to account.conf, which silently turned off
+  #the certificate check of every later run, cron renewals included.
+  _cli_https_insecure="$HTTPS_INSECURE"
 
   __initHome
 
   if [ -f "$ACCOUNT_CONF_PATH" ]; then
     . "$ACCOUNT_CONF_PATH"
   fi
+
+  ACCOUNT_EMAIL="$_cli_account_email"
+  HTTPS_INSECURE="$_cli_https_insecure"
+  __warn_saved_insecure
 
   if [ "$_ACME_IN_CRON" ]; then
     if [ ! "$_USER_PATH_EXPORTED" ]; then
@@ -3508,13 +3680,32 @@ _initpath() {
   fi
 
   _debug ACME_DIRECTORY "$ACME_DIRECTORY"
-  _ACME_SERVER_HOST="$(echo "$ACME_DIRECTORY" | cut -d : -f 2 | tr -s / | cut -d / -f 2)"
+  _ACME_SERVER_DIR="$(_ca_dir_name "$ACME_DIRECTORY")"
+  _ACME_SERVER_HOST="$(printf "%s\n" "$_ACME_SERVER_DIR" | cut -d / -f 1)"
   _debug2 "_ACME_SERVER_HOST" "$_ACME_SERVER_HOST"
 
-  _ACME_SERVER_PATH="$(echo "$ACME_DIRECTORY" | cut -d : -f 2- | tr -s / | cut -d / -f 3-)"
-  _debug2 "_ACME_SERVER_PATH" "$_ACME_SERVER_PATH"
+  CA_DIR="$CA_HOME/$_ACME_SERVER_DIR"
+  _debug2 CA_DIR "$CA_DIR"
 
-  CA_DIR="$CA_HOME/$_ACME_SERVER_HOST/$_ACME_SERVER_PATH"
+  #an account registered while the query string was still part of the CA
+  #dir moves to the dir without it, or that CA would ask to register again
+  case "$ACME_DIRECTORY" in
+  *"?"*)
+    _QUERY_CADIR="$CA_HOME/$(_ca_dir_name "$ACME_DIRECTORY" keepquery)"
+    if [ -f "$_QUERY_CADIR/account.key" ] && ! [ -f "$CA_DIR/account.key" ]; then
+      _debug "Moving the account in '$_QUERY_CADIR' to" "$CA_DIR"
+      mkdir -p "$CA_DIR"
+      mv "$_QUERY_CADIR/account.key" "$CA_DIR/account.key"
+      if [ -f "$_QUERY_CADIR/account.json" ] && ! [ -f "$CA_DIR/account.json" ]; then
+        mv "$_QUERY_CADIR/account.json" "$CA_DIR/account.json"
+      fi
+      if [ -f "$_QUERY_CADIR/ca.conf" ] && ! [ -f "$CA_DIR/ca.conf" ]; then
+        mv "$_QUERY_CADIR/ca.conf" "$CA_DIR/ca.conf"
+      fi
+    fi
+    ;;
+  esac
+
   _DEFAULT_CA_CONF="$CA_DIR/ca.conf"
   if [ -z "$CA_CONF" ]; then
     CA_CONF="$_DEFAULT_CA_CONF"
@@ -4420,9 +4611,11 @@ _regAccount() {
   _secure_debug3 _eab_kid "$_eab_kid"
   _secure_debug3 _eab_hmac_key "$_eab_hmac_key"
   _email="$(_getAccountEmail)"
-  if [ "$_email" ]; then
-    _savecaconf "CA_EMAIL" "$_email"
-  fi
+  #CA_EMAIL is saved only once the CA has actually taken the contact, which
+  #is when it answers 201. For an account key it already knows it answers
+  #200 and ignores the contact of the request, so saving here would record
+  #an address the CA never stored.
+  _saved_ca_email="$(_readcaconf CA_EMAIL)"
 
   if [ "$ACME_DIRECTORY" = "$CA_ZEROSSL" ]; then
     if [ -z "$_eab_kid" ] || [ -z "$_eab_hmac_key" ]; then
@@ -4501,8 +4694,15 @@ _regAccount() {
   if [ "$code" = "" ] || [ "$code" = '201' ]; then
     echo "$response" >"$ACCOUNT_JSON_PATH"
     _info "Registered"
+    if [ "$_email" ]; then
+      _savecaconf "CA_EMAIL" "$_email"
+    fi
   elif [ "$code" = '409' ] || [ "$code" = '200' ]; then
     _info "Already registered"
+    if [ "$_email" ] && [ "$_email" != "$_saved_ca_email" ]; then
+      _info "The account email was not changed, the CA ignores the contact of an account it already has."
+      _info "Use '$PROJECT_ENTRY --update-account -m $_email' to change it."
+    fi
   elif [ "$code" = '400' ] && _contains "$response" 'The account is not awaiting external account binding'; then
     _info "EAB already registered"
     _eabAlreadyBound=1
@@ -4861,30 +5061,84 @@ makednspersistvalue() {
 }
 
 # domain folder  file
+#name
+#A hook name is also the prefix of the functions the hook defines
+#(<name>_add, <name>_deploy, <name>_send), so it never needs more than these
+#characters. Anything else, a '/' above all, would let the name select an
+#arbitrary file to source as a hook.
+_is_hook_name() {
+  case "$1" in
+  "" | *[!A-Za-z0-9_-]*)
+    return 1
+    ;;
+  esac
+  return 0
+}
+
+#token
+#RFC 8555 sec 8.3/8.4: a challenge token holds base64url characters only.
+#The token goes into the '#' and ',' separated vlist, so any other character
+#could shift its fields (CVE-2023-38198).
+_is_acme_token() {
+  case "$1" in
+  "" | *[!A-Za-z0-9_-]*)
+    return 1
+    ;;
+  esac
+  return 0
+}
+
+#url
+#An http(s) url from the CA, made of characters that can neither shift the
+#fields of the '#' and ',' separated vlist nor be read as shell syntax.
+_is_safe_url() {
+  case "$1" in
+  http://?* | https://?*) ;;
+  *)
+    return 1
+    ;;
+  esac
+  #']' first and '[' '-' last make them plain members of the set; escaping
+  #them as \[ \] breaks the whole set in busybox ash, which then accepts
+  #any url
+  case "$1" in
+  *[!]A-Za-z0-9._~:/?@!\&+\;=%[-]*)
+    return 1
+    ;;
+  esac
+  return 0
+}
+
 _findHook() {
   _hookdomain="$1"
   _hookcat="$2"
   _hookname="$3"
+  _fh_api=""
 
-  if [ -f "$_SCRIPT_HOME/$_hookcat/$_hookname" ]; then
-    d_api="$_SCRIPT_HOME/$_hookcat/$_hookname"
-  elif [ -f "$_SCRIPT_HOME/$_hookcat/$_hookname.sh" ]; then
-    d_api="$_SCRIPT_HOME/$_hookcat/$_hookname.sh"
-  elif [ "$_hookdomain" ] && [ -f "$LE_WORKING_DIR/$_hookdomain/$_hookname" ]; then
-    d_api="$LE_WORKING_DIR/$_hookdomain/$_hookname"
-  elif [ "$_hookdomain" ] && [ -f "$LE_WORKING_DIR/$_hookdomain/$_hookname.sh" ]; then
-    d_api="$LE_WORKING_DIR/$_hookdomain/$_hookname.sh"
-  elif [ -f "$LE_WORKING_DIR/$_hookname" ]; then
-    d_api="$LE_WORKING_DIR/$_hookname"
-  elif [ -f "$LE_WORKING_DIR/$_hookname.sh" ]; then
-    d_api="$LE_WORKING_DIR/$_hookname.sh"
-  elif [ -f "$LE_WORKING_DIR/$_hookcat/$_hookname" ]; then
-    d_api="$LE_WORKING_DIR/$_hookcat/$_hookname"
-  elif [ -f "$LE_WORKING_DIR/$_hookcat/$_hookname.sh" ]; then
-    d_api="$LE_WORKING_DIR/$_hookcat/$_hookname.sh"
+  if ! _is_hook_name "$_hookname"; then
+    _err "Invalid hook name: '$_hookname'"
+    return 1
   fi
 
-  printf "%s" "$d_api"
+  if [ -f "$_SCRIPT_HOME/$_hookcat/$_hookname" ]; then
+    _fh_api="$_SCRIPT_HOME/$_hookcat/$_hookname"
+  elif [ -f "$_SCRIPT_HOME/$_hookcat/$_hookname.sh" ]; then
+    _fh_api="$_SCRIPT_HOME/$_hookcat/$_hookname.sh"
+  elif [ "$_hookdomain" ] && [ -f "$LE_WORKING_DIR/$_hookdomain/$_hookname" ]; then
+    _fh_api="$LE_WORKING_DIR/$_hookdomain/$_hookname"
+  elif [ "$_hookdomain" ] && [ -f "$LE_WORKING_DIR/$_hookdomain/$_hookname.sh" ]; then
+    _fh_api="$LE_WORKING_DIR/$_hookdomain/$_hookname.sh"
+  elif [ -f "$LE_WORKING_DIR/$_hookname" ]; then
+    _fh_api="$LE_WORKING_DIR/$_hookname"
+  elif [ -f "$LE_WORKING_DIR/$_hookname.sh" ]; then
+    _fh_api="$LE_WORKING_DIR/$_hookname.sh"
+  elif [ -f "$LE_WORKING_DIR/$_hookcat/$_hookname" ]; then
+    _fh_api="$LE_WORKING_DIR/$_hookcat/$_hookname"
+  elif [ -f "$LE_WORKING_DIR/$_hookcat/$_hookname.sh" ]; then
+    _fh_api="$LE_WORKING_DIR/$_hookcat/$_hookname.sh"
+  fi
+
+  printf "%s" "$_fh_api"
 }
 
 #domain
@@ -5590,11 +5844,9 @@ issue() {
       _on_issue_err "$_post_hook"
       return 1
     fi
-    # RFC 9773 Section 5 only defines the "alreadyReplaced" error, but real CAs
-    # (Let's Encrypt) may also reject with a malformed error if the prior cert
-    # was issued by a different issuer / different CA. Retry without "replaces"
-    # whenever the failure mentions ARI or the replaces field.
-    if [ "$_replaces_certID" ] && { _contains "$response" "alreadyReplaced" || _contains "$response" "urn:ietf:params:acme:error:malformed" || _contains "$response" "'replaces'" || _contains "$response" "ARI"; }; then
+    # Retry without "replaces" whenever the CA rejected that field, e.g. after
+    # switching the ACME server: the prior cert belongs to the old CA.
+    if [ "$_replaces_certID" ] && _isARIReplacesRejected "$code" "$response"; then
       _info "ARI 'replaces' rejected by CA, retrying newOrder without 'replaces'."
       if ! _send_signed_request "$ACME_NEW_ORDER" "$_newOrderObj}"; then
         _err "Error creating new order."
@@ -5644,6 +5896,12 @@ issue() {
     _authorizations_map=""
     for _authz_url in $(echo "$_authorizations_seg" | tr ',' ' '); do
       _debug2 "_authz_url" "$_authz_url"
+      if ! _is_safe_url "$_authz_url"; then
+        _err "Invalid authorization url from the CA: $_authz_url"
+        _clearup
+        _on_issue_err "$_post_hook"
+        return 1
+      fi
       if ! _send_signed_request "$_authz_url"; then
         _err "Error getting authz."
         _err "_authorizations_seg" "$_authorizations_seg"
@@ -5726,7 +5984,10 @@ $_authorizations_map"
         _on_issue_err "$_post_hook"
         return 1
       fi
-      _authz_url="$(echo "$_candidates" | sed "s/$_idn_d,//" | _egrep_o "#.*" | sed "s/^#//")"
+      #the url is the part after the LAST '#': the authz response before it
+      #may hold a '#' too (in an error detail, say), the url, checked above,
+      #never does
+      _authz_url="$(echo "$_candidates" | sed 's/.*#//')"
       _debug _authz_url "$_authz_url"
       if [ -z "$thumbprint" ]; then
         thumbprint="$(__calc_account_thumbprint)"
@@ -5765,6 +6026,12 @@ $_authorizations_map"
           _on_issue_err "$_post_hook"
           return 1
         fi
+        if ! _is_safe_url "$uri"; then
+          _err "Invalid challenge url from the CA: $uri"
+          _clearup
+          _on_issue_err "$_post_hook"
+          return 1
+        fi
 
         if [ "$vtype" = "$VTYPE_DNS_PERSIST" ]; then
           # dns-persist-01 challenges have no token; the TXT record is
@@ -5778,6 +6045,12 @@ $_authorizations_map"
 
           if [ -z "$token" ]; then
             _err "Cannot get domain token $entry"
+            _clearup
+            _on_issue_err "$_post_hook"
+            return 1
+          fi
+          if ! _is_acme_token "$token"; then
+            _err "Invalid challenge token from the CA, it must hold base64url characters only: $token"
             _clearup
             _on_issue_err "$_post_hook"
             return 1
@@ -6380,11 +6653,9 @@ $_authorizations_map"
     _clearaccountconf "CA_PATH"
   fi
 
-  if [ "$HTTPS_INSECURE" ]; then
-    _saveaccountconf HTTPS_INSECURE "$HTTPS_INSECURE"
-  else
-    _clearaccountconf "HTTPS_INSECURE"
-  fi
+  #--insecure is never saved: it applies to the run it was given to only.
+  #Clear the value older versions saved, it is ignored anyway.
+  _clearaccountconf "HTTPS_INSECURE"
 
   if [ "$Le_Listen_V4" ] || [ "$Le_Listen_V6" ]; then
     if [ "$Le_Listen_V4" ]; then
@@ -7204,10 +7475,18 @@ deploy() {
   _deploy "$_d" "$_hooks"
 }
 
+_savehookconf() {
+  if [ "$2" = "$NO_VALUE" ]; then
+    _cleardomainconf "$1"
+  elif [ "$2" ]; then
+    _savedomainconf "$1" "$2" "base64"
+  fi
+}
+
 installcert() {
   _main_domain="$1"
   if [ -z "$_main_domain" ]; then
-    _usage "Usage: $PROJECT_ENTRY --install-cert --domain <domain.tld> [--ecc] [--cert-file <file>] [--key-file <file>] [--ca-file <file>] [ --reloadcmd <command>] [--fullchain-file <file>]"
+    _usage "Usage: $PROJECT_ENTRY --install-cert --domain <domain.tld> [--ecc] [--cert-file <file>] [--key-file <file>] [--ca-file <file>] [ --reloadcmd <command>] [--fullchain-file <file>] [--pre-hook <command>] [--post-hook <command>] [--renew-hook <command>]"
     return 1
   fi
 
@@ -7217,6 +7496,9 @@ installcert() {
   _reload_cmd="$5"
   _real_fullchain="$6"
   _isEcc="$7"
+  _pre_hook="$8"
+  _post_hook="$9"
+  _renew_hook="${10}"
 
   _initpath "$_main_domain" "$_isEcc"
   if [ ! -d "$DOMAIN_PATH" ]; then
@@ -7230,6 +7512,9 @@ installcert() {
   _savedomainconf "Le_RealKeyPath" "$_real_key"
   _savedomainconf "Le_ReloadCmd" "$_reload_cmd" "base64"
   _savedomainconf "Le_RealFullChainPath" "$_real_fullchain"
+  _savehookconf "Le_PreHook" "$_pre_hook"
+  _savehookconf "Le_PostHook" "$_post_hook"
+  _savehookconf "Le_RenewHook" "$_renew_hook"
   export Le_ForceNewDomainKey="$(_readdomainconf Le_ForceNewDomainKey)"
   export Le_Next_Domain_Key
   _installcert "$_main_domain" "$_real_cert" "$_real_key" "$_real_ca" "$_real_fullchain" "$_reload_cmd"
@@ -7928,6 +8213,35 @@ _getARICertID() {
   _debug2 "_serurl" "$_serurl"
 
   printf "%s.%s" "$_akiurl" "$_serurl"
+}
+
+#httpcode response
+#Returns 0 when a newOrder was rejected because of the ARI "replaces" field,
+#so that the order can be retried without it.
+#The status code decides first, and an empty code counts as "not rejected":
+#an ACCEPTED order echoes the field back, since RFC 9773 Section 5 says that
+#a server accepting a newOrder request with a "replaces" field "MUST reflect
+#that field in the response", and the certID it carries is base64url, so the
+#response of a SUCCESSFUL order can contain "replaces" and even "ARI".
+#Matching on the message alone would then re-order without "replaces" and
+#defeat ARI.
+#Only the 409 "alreadyReplaced" type is mandated by RFC 9773 Section 5; the
+#other checks it lists (same ACME account, shared identifier) are left to
+#server policy, so the wording differs per CA: Let's Encrypt answers
+#malformed when the prior cert was issued by a different issuer, ZeroSSL
+#answers 401 with 'The "replaces" field does not identify a certificate that
+#belongs to this ACME account'.
+#https://github.com/acmesh-official/acme.sh/issues/7280
+_isARIReplacesRejected() {
+  _ari_rej_code="$1"
+  _ari_rej_resp="$2"
+  if [ -z "$_ari_rej_code" ] || _startswith "$_ari_rej_code" "2"; then
+    return 1
+  fi
+  _contains "$_ari_rej_resp" "alreadyReplaced" ||
+    _contains "$_ari_rej_resp" "replaces" ||
+    _contains "$_ari_rej_resp" "ARI" ||
+    _contains "$_ari_rej_resp" "urn:ietf:params:acme:error:malformed"
 }
 
 #cert
@@ -8629,7 +8943,7 @@ Parameters:
   --listraw                         Only used for '--list' command, list the certs in raw format.
   -se, --stop-renew-on-error        Only valid for '--renew-all' command. Stop if one cert has error in renewal.
   --treat-skip-as-success           Only valid for '--renew-all' command. Treat skipped certs as success, return 0 instead of $RENEW_SKIP.
-  --insecure                        Do not check the server certificate, in some devices, the api server's certificate may not be trusted.
+  --insecure                        Do not check the server certificate, in some devices, the api server's certificate may not be trusted. Applies to the current run only, it is not saved.
   --ca-bundle <file>                Specifies the path to the CA certificate bundle to verify api server's certificate.
   --ca-path <directory>             Specifies directory containing CA certificates in PEM format, used by wget or curl.
   --no-cron                         Only valid for '--install' command, which means: do not install the default cron job.
@@ -8926,7 +9240,7 @@ info() {
     (
       _initpath "$_domain" "$_ecc"
       echo "DOMAIN_CONF=$DOMAIN_CONF"
-      for seg in $(cat $DOMAIN_CONF | cut -d = -f 1); do
+      for seg in $(cat "$DOMAIN_CONF" | cut -d = -f 1); do
         echo "$seg=$(_readdomainconf "$seg")"
       done
     )
@@ -9665,7 +9979,7 @@ _process() {
     showcsr "$_csr" "$_domain"
     ;;
   installcert)
-    installcert "$_domain" "$_cert_file" "$_key_file" "$_ca_file" "$_reloadcmd" "$_fullchain_file" "$_ecc"
+    installcert "$_domain" "$_cert_file" "$_key_file" "$_ca_file" "$_reloadcmd" "$_fullchain_file" "$_ecc" "$_pre_hook" "$_post_hook" "$_renew_hook"
     ;;
   renew)
     renew "$_domain" "$_ecc" "$_server"
