@@ -14,7 +14,7 @@ func (je *JsonError) HttpStatusCode() int {
 }
 
 // Error() implements the error interface
-func (je JsonError) Error() string {
+func (je *JsonError) Error() string {
 	return fmt.Sprintf("%d: %s", je.StatusCode, je.Message)
 }
 
