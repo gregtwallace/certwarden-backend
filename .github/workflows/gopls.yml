@@ -6,6 +6,7 @@ on:
 
 env:
   GITHUB_REF: ${{ github.ref }}
+  GOPLS_VER: v0.24.0
 
 permissions:
   contents: read
@@ -28,7 +29,7 @@ jobs:
           go-version-file: 'go.mod'
 
       - name: Install gopls
-        run: go install golang.org/x/tools/gopls@latest
+        run: go install golang.org/x/tools/gopls@${{ env.GOPLS_VER }}
 
       - name: run gopls
         run: |
