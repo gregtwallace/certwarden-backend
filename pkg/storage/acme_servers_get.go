@@ -85,6 +85,11 @@ func (store *Storage) GetAllAcmeServers(q pagination_sort.Query) (accounts []*ac
 		allServers = append(allServers, oneServer.toServer())
 	}
 
+	// final check for errors from iterating over rows
+	if rows.Err() != nil {
+		return nil, 0, err
+	}
+
 	return allServers, totalRows, nil
 }
 

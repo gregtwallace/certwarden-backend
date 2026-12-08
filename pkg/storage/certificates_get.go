@@ -175,6 +175,11 @@ func (store *Storage) GetAllCerts(q pagination_sort.Query) (certs []*certificate
 		certs = append(certs, oneCertConverted)
 	}
 
+	// final check for errors from iterating over rows
+	if rows.Err() != nil {
+		return nil, 0, err
+	}
+
 	return certs, totalRows, nil
 }
 
