@@ -10,7 +10,7 @@ import (
 )
 
 // comparator helper func to report if JWK structs match
-func compareJWK(t *testing.T, actual *acme.JSONWebKey, expected *acme.JSONWebKey) {
+func compareJWK(t *testing.T, actual, expected *acme.JSONWebKey) {
 	t.Helper()
 
 	if actual.KeyType != expected.KeyType {
