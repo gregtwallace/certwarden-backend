@@ -1,5 +1,7 @@
 package job_manager
 
+import "maps"
+
 // unsafeJobExists searches for an Equal job in manager. If one is found,
 // the worker number it is associated with is returned. If the job is in
 // queue without a worker, a negative number is returned. If the job is not
@@ -64,10 +66,8 @@ func (mgr *Manager[V]) AllCurrentJobs() *AllManagerJobs[V] {
 
 	// working jobs
 	workingJobs := make(map[int]V)
-	for i, mgrJob := range mgr.workingJobs {
-		// copy jobs to new map
-		workingJobs[i] = mgrJob
-	}
+	// copy jobs to new map
+	maps.Copy(workingJobs, mgr.workingJobs)
 
 	// waiting (queue) jobs
 	waitingJobs := make([]V, len(mgr.waitingJobs))

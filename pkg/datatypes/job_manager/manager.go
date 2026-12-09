@@ -53,7 +53,7 @@ func NewManager[V Job[V]](workerCount int, workLabel string, shutdownCtx context
 	}
 
 	// make workers
-	for i := 0; i < workerCount; i++ {
+	for i := range workerCount {
 		// make entry on map for worker tracking
 		var zeroVal V
 		mgr.workingJobs[i] = zeroVal

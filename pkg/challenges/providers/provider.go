@@ -6,7 +6,7 @@ import (
 )
 
 // providerConfig is the interface provider configs must satisfy
-type providerConfig interface{}
+type providerConfig any
 
 // service is an interface for a child provider service
 type Service interface {

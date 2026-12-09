@@ -28,10 +28,9 @@ func (mgr *Manager) unsafeWriteProvidersConfig() error {
 		case *http01internal.Config:
 			mgrCfg.Http01InternalConfigs = append(mgrCfg.Http01InternalConfigs,
 				ConfigManagerHttp01Internal{
-					InternalConfig: InternalConfig{
-						Domains:                  p.Domains,
-						PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
-					},
+					Domains:                  p.Domains,
+					PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
+
 					Config: realCfg,
 				},
 			)
@@ -39,10 +38,9 @@ func (mgr *Manager) unsafeWriteProvidersConfig() error {
 		case *dns01manual.Config:
 			mgrCfg.Dns01ManualConfigs = append(mgrCfg.Dns01ManualConfigs,
 				ConfigManagerDns01Manual{
-					InternalConfig: InternalConfig{
-						Domains:                  p.Domains,
-						PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
-					},
+					Domains:                  p.Domains,
+					PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
+
 					Config: realCfg,
 				},
 			)
@@ -50,10 +48,9 @@ func (mgr *Manager) unsafeWriteProvidersConfig() error {
 		case *dns01acmedns.Config:
 			mgrCfg.Dns01AcmeDnsConfigs = append(mgrCfg.Dns01AcmeDnsConfigs,
 				ConfigManagerDns01AcmeDns{
-					InternalConfig: InternalConfig{
-						Domains:                  p.Domains,
-						PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
-					},
+					Domains:                  p.Domains,
+					PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
+
 					Config: realCfg,
 				},
 			)
@@ -61,10 +58,9 @@ func (mgr *Manager) unsafeWriteProvidersConfig() error {
 		case *dns01acmesh.Config:
 			mgrCfg.Dns01AcmeShConfigs = append(mgrCfg.Dns01AcmeShConfigs,
 				ConfigManagerDns01AcmeSh{
-					InternalConfig: InternalConfig{
-						Domains:                  p.Domains,
-						PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
-					},
+					Domains:                  p.Domains,
+					PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
+
 					Config: realCfg,
 				},
 			)
@@ -72,10 +68,9 @@ func (mgr *Manager) unsafeWriteProvidersConfig() error {
 		case *dns01cloudflare.Config:
 			mgrCfg.Dns01CloudflareConfigs = append(mgrCfg.Dns01CloudflareConfigs,
 				ConfigManagerDns01Cloudflare{
-					InternalConfig: InternalConfig{
-						Domains:                  p.Domains,
-						PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
-					},
+					Domains:                  p.Domains,
+					PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
+
 					Config: realCfg,
 				},
 			)
@@ -83,10 +78,9 @@ func (mgr *Manager) unsafeWriteProvidersConfig() error {
 		case *dns01goacme.Config:
 			mgrCfg.Dns01GoAcmeConfigs = append(mgrCfg.Dns01GoAcmeConfigs,
 				ConfigManagerDns01GoAcme{
-					InternalConfig: InternalConfig{
-						Domains:                  p.Domains,
-						PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
-					},
+					Domains:                  p.Domains,
+					PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
+
 					Config: realCfg,
 				},
 			)
@@ -94,10 +88,9 @@ func (mgr *Manager) unsafeWriteProvidersConfig() error {
 		case *dnspersist01manual.Config:
 			mgrCfg.DnsPersist01ManualConfigs = append(mgrCfg.DnsPersist01ManualConfigs,
 				ConfigManagerDnsPersist01Manual{
-					InternalConfig: InternalConfig{
-						Domains:                  p.Domains,
-						PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
-					},
+					Domains:                  p.Domains,
+					PostProvisionWaitSeconds: p.PostProvisionWaitSeconds,
+
 					Config: realCfg,
 				},
 			)

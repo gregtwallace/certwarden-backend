@@ -4,7 +4,6 @@ import (
 	"certwarden-backend/pkg/domain/certificates"
 	"certwarden-backend/pkg/helpers_test"
 	"certwarden-backend/pkg/storage"
-	"crypto/x509/pkix"
 	"database/sql"
 	"encoding/asn1"
 	"fmt"
@@ -57,11 +56,10 @@ func TestPutDetailsCert(t *testing.T) {
 				City:               new("new orgci 1"),
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 2, 4},
-							Critical: true,
-							Value:    []byte{0xaa, 0xbb, 0x11},
-						},
+						Id:       asn1.ObjectIdentifier{1, 2, 4},
+						Critical: true,
+						Value:    []byte{0xaa, 0xbb, 0x11},
+
 						Description: "a",
 					},
 				},
@@ -91,11 +89,10 @@ func TestPutDetailsCert(t *testing.T) {
 				City:               "new orgci 1",
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 2, 4},
-							Critical: true,
-							Value:    []byte{0xaa, 0xbb, 0x11},
-						},
+						Id:       asn1.ObjectIdentifier{1, 2, 4},
+						Critical: true,
+						Value:    []byte{0xaa, 0xbb, 0x11},
+
 						Description: "a",
 					},
 				},
@@ -129,11 +126,10 @@ func TestPutDetailsCert(t *testing.T) {
 				City:               "new orgci 1",
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 2, 4},
-							Critical: true,
-							Value:    []byte{0xaa, 0xbb, 0x11},
-						},
+						Id:       asn1.ObjectIdentifier{1, 2, 4},
+						Critical: true,
+						Value:    []byte{0xaa, 0xbb, 0x11},
+
 						Description: "a",
 					},
 				},
@@ -352,11 +348,10 @@ func TestPutCertApiKey(t *testing.T) {
 				City:               "springfield",
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-							Critical: false,
-							Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-						},
+						Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+						Critical: false,
+						Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 						Description: "OCSP Must Staple",
 					},
 				},
@@ -512,11 +507,10 @@ func TestCertApiKeyNew(t *testing.T) {
 				City:               "springfield",
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-							Critical: false,
-							Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-						},
+						Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+						Critical: false,
+						Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 						Description: "OCSP Must Staple",
 					},
 				},
@@ -601,11 +595,10 @@ func TestPutCertUpdatedAt(t *testing.T) {
 				City:               "springfield",
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-							Critical: false,
-							Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-						},
+						Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+						Critical: false,
+						Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 						Description: "OCSP Must Staple",
 					},
 				},
@@ -643,11 +636,10 @@ func TestPutCertUpdatedAt(t *testing.T) {
 				City:               "springfield",
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-							Critical: false,
-							Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-						},
+						Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+						Critical: false,
+						Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 						Description: "OCSP Must Staple",
 					},
 				},
@@ -735,11 +727,10 @@ func TestPutCertClientKey(t *testing.T) {
 				City:               "springfield",
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-							Critical: false,
-							Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-						},
+						Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+						Critical: false,
+						Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 						Description: "OCSP Must Staple",
 					},
 				},
@@ -823,11 +814,10 @@ func TestPutCertLastAccess(t *testing.T) {
 				City:               "springfield",
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-							Critical: false,
-							Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-						},
+						Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+						Critical: false,
+						Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 						Description: "OCSP Must Staple",
 					},
 				},
@@ -865,11 +855,10 @@ func TestPutCertLastAccess(t *testing.T) {
 				City:               "springfield",
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-							Critical: false,
-							Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-						},
+						Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+						Critical: false,
+						Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 						Description: "OCSP Must Staple",
 					},
 				},

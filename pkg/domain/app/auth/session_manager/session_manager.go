@@ -123,33 +123,31 @@ func (sm *SessionManager) StartCleanerService(ctx context.Context, wg *sync.Wait
 	// log start and update wg
 	sm.logger.Info("auth: starting auth session cleaner service")
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(
+		func() {
+			for {
+				select {
+				case <-ctx.Done():
+					// exit
+					sm.logger.Info("auth session cleaner service shutdown complete")
+					return
 
-		for {
-			select {
-			case <-ctx.Done():
-				// exit
-				sm.logger.Info("auth session cleaner service shutdown complete")
-				return
-
-			case <-time.After(2 * sessionExp):
-				// wait time is based on expiration of session token
-				// continue and run
-			}
-
-			// delete expired sessions
-			sm.mu.Lock()
-			now := time.Now()
-
-			for k, v := range sm.sessions {
-				if now.After(time.Time(v.authorization.SessionExpiration)) {
-					delete(sm.sessions, k)
+				case <-time.After(2 * sessionExp):
+					// wait time is based on expiration of session token
+					// continue and run
 				}
-			}
 
-			sm.mu.Unlock()
-		}
-	}()
+				// delete expired sessions
+				sm.mu.Lock()
+				now := time.Now()
+
+				for k, v := range sm.sessions {
+					if now.After(time.Time(v.authorization.SessionExpiration)) {
+						delete(sm.sessions, k)
+					}
+				}
+
+				sm.mu.Unlock()
+			}
+		})
 }

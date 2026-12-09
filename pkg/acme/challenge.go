@@ -20,7 +20,7 @@ type Challenge struct {
 	Type      ChallengeType `json:"type"`
 	Url       string        `json:"url"`
 	Status    string        `json:"status"`
-	Validated time.Time     `json:"validated,omitempty"`
+	Validated *time.Time    `json:"validated,omitempty"`
 	Token     string        `json:"token"`
 	Error     *Error        `json:"error,omitempty"`
 

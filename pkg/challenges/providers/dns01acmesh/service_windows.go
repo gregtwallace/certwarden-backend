@@ -11,8 +11,7 @@ var errWindows = errors.New("acme.sh is not supported in windows")
 
 // acme.sh doesn't work in windows, so implement dummy code that doesn't do anything
 
-type App interface {
-}
+type App any
 
 type Service struct {
 }

@@ -3,6 +3,7 @@ package pagination_sort
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -142,15 +143,7 @@ func sort(v url.Values) sorting {
 	direction := strings.ToLower(sortSplit[1])
 
 	// validate field name is in acceptable list
-	found := false
-	for i := range validFieldNames {
-		// if found
-		if field == validFieldNames[i] {
-			found = true
-			break
-		}
-	}
-	if !found {
+	if !slices.Contains(validFieldNames, field) {
 		return sorting{}
 	}
 

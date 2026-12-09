@@ -22,41 +22,39 @@ func (service *Service) startAutoOrderService(ctx context.Context, wg *sync.Wait
 		shortLivedValidityThreshold/(24*time.Hour), expiringRemainingValidFraction*100, expiringShortLivedRemainingValidFraction*100)
 
 	// service routine
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(
+		func() {
+			// do initial run after app loads and settles
+			nextRunTime := time.Now().Add(1 * time.Minute)
 
-		// do initial run after app loads and settles
-		nextRunTime := time.Now().Add(1 * time.Minute)
+			// indefinite service loop
+			for {
+				select {
+				case <-ctx.Done():
+					// close routine
+					service.logger.Info("orders: automatic certificate ordering service shutdown complete")
+					return
 
-		// indefinite service loop
-		for {
-			select {
-			case <-ctx.Done():
-				// close routine
-				service.logger.Info("orders: automatic certificate ordering service shutdown complete")
-				return
+				case <-time.After(time.Until(nextRunTime)):
+					// proceed to next run
+				}
 
-			case <-time.After(time.Until(nextRunTime)):
-				// proceed to next run
+				// debug log activity (todo: comment out?)
+				service.logger.Debugf("orders: running auto order tasks")
+
+				// complete existing orders that are not 'valid' or 'invalid' (i.e. not completed)
+				service.retryIncompleteOrders()
+
+				// order expiring certificates
+				service.orderExpiringCerts()
+
+				// next run time (add autoOrderRunInterval and some jitter)
+				// add random second to runtime, as preferred by Let's Encrypt
+				// see: https://letsencrypt.org/docs/integration-guide/#when-to-renew
+				nextRunTime = time.Now().Add(autoOrderRunInterval)
+				nextRunTime = nextRunTime.Add(time.Duration(randomness.GenerateInsecureInt(60)) * time.Second)
 			}
-
-			// debug log activity (todo: comment out?)
-			service.logger.Debugf("orders: running auto order tasks")
-
-			// complete existing orders that are not 'valid' or 'invalid' (i.e. not completed)
-			service.retryIncompleteOrders()
-
-			// order expiring certificates
-			service.orderExpiringCerts()
-
-			// next run time (add autoOrderRunInterval and some jitter)
-			// add random second to runtime, as preferred by Let's Encrypt
-			// see: https://letsencrypt.org/docs/integration-guide/#when-to-renew
-			nextRunTime = time.Now().Add(autoOrderRunInterval)
-			nextRunTime = nextRunTime.Add(time.Duration(randomness.GenerateInsecureInt(60)) * time.Second)
-		}
-	}()
+		})
 }
 
 // retryIncompleteOrders retries all incomplete orders within storage. this should

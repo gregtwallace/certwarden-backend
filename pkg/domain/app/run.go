@@ -142,18 +142,17 @@ func run() (restart bool, exitCode int) {
 			}
 
 			// start server
-			app.shutdownWaitgroup.Add(1)
-			go func() {
-				defer app.shutdownWaitgroup.Done()
-				//nolint:errcheck // shutting down, who cares
-				defer ln1.Close()
+			app.shutdownWaitgroup.Go(
+				func() {
+					//nolint:errcheck // shutting down, who cares
+					defer ln1.Close()
 
-				err := redirectSrv.Serve(ln1)
-				if err != nil && !errors.Is(err, http.ErrServerClosed) {
-					app.logger.Errorf("http redirect server returned error (%s)", err)
-				}
-				app.logger.Info("http redirect server shutdown complete")
-			}()
+					err := redirectSrv.Serve(ln1)
+					if err != nil && !errors.Is(err, http.ErrServerClosed) {
+						app.logger.Errorf("http redirect server returned error (%s)", err)
+					}
+					app.logger.Info("http redirect server shutdown complete")
+				})
 		}
 
 		// launch https
@@ -168,18 +167,17 @@ func run() (restart bool, exitCode int) {
 		}
 
 		// start server
-		app.shutdownWaitgroup.Add(1)
-		go func() {
-			defer app.shutdownWaitgroup.Done()
-			//nolint:errcheck // shutting down, who cares
-			defer ln2.Close()
+		app.shutdownWaitgroup.Go(
+			func() {
+				//nolint:errcheck // shutting down, who cares
+				defer ln2.Close()
 
-			err := srv.ServeTLS(ln2, "", "")
-			if err != nil && !errors.Is(err, http.ErrServerClosed) {
-				app.logger.Errorf("https server returned error (%s)", err)
-			}
-			app.logger.Info("https server shutdown complete")
-		}()
+				err := srv.ServeTLS(ln2, "", "")
+				if err != nil && !errors.Is(err, http.ErrServerClosed) {
+					app.logger.Errorf("https server returned error (%s)", err)
+				}
+				app.logger.Info("https server shutdown complete")
+			})
 
 	} else {
 		// if https failed, launch http server
@@ -195,18 +193,17 @@ func run() (restart bool, exitCode int) {
 		}
 
 		// start server
-		app.shutdownWaitgroup.Add(1)
-		go func() {
-			defer app.shutdownWaitgroup.Done()
-			//nolint:errcheck // shutting down, who cares
-			defer ln3.Close()
+		app.shutdownWaitgroup.Go(
+			func() {
+				//nolint:errcheck // shutting down, who cares
+				defer ln3.Close()
 
-			err := srv.Serve(ln3)
-			if err != nil && !errors.Is(err, http.ErrServerClosed) {
-				app.logger.Errorf("insecure http server returned error (%s)", err)
-			}
-			app.logger.Info("http server shutdown complete")
-		}()
+				err := srv.Serve(ln3)
+				if err != nil && !errors.Is(err, http.ErrServerClosed) {
+					app.logger.Errorf("insecure http server returned error (%s)", err)
+				}
+				app.logger.Info("http server shutdown complete")
+			})
 	}
 
 	// shutdown logic

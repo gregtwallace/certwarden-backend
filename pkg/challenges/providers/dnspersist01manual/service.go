@@ -7,8 +7,7 @@ import (
 // var errServiceComponent = errors.New("necessary dns-persist-01 manual component is missing")
 
 // needed components from app - none
-type App interface {
-}
+type App any
 
 // provider Service struct - doesn't need to do anything
 type Service struct {

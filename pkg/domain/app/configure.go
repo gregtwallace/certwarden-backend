@@ -309,10 +309,9 @@ func (app *Application) setDefaultConfigValues() {
 		*http01Port = 4060
 
 		app.config.Challenges.ProviderConfigs.Http01InternalConfigs = []providers.ConfigManagerHttp01Internal{{
-			InternalConfig: providers.InternalConfig{
-				Domains:                  []string{"*"},
-				PostProvisionWaitSeconds: 5,
-			},
+			Domains:                  []string{"*"},
+			PostProvisionWaitSeconds: 5,
+
 			Config: &http01internal.Config{
 				Port: http01Port,
 			},

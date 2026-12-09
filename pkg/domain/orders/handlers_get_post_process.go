@@ -72,10 +72,9 @@ func (service *Service) GetPostProcessWorkStatus(w http.ResponseWriter, r *http.
 
 	// final response
 	jobsResp := &orderWorkStatusResponse{
-		JsonResponse: output.JsonResponse{
-			StatusCode: http.StatusOK,
-			Message:    "ok",
-		},
+		StatusCode: http.StatusOK,
+		Message:    "ok",
+
 		JobsWorking: workingResp,
 		JobsWaiting: waitingResp,
 	}

@@ -96,7 +96,7 @@ func TestGetters_DirectoryFetchedOnce(t *testing.T) {
 	dm, tr, _ := newTestMgr(t, testDirURI, respondWith(http.StatusOK, fullDirectoryJSON))
 	getters := allGetters()
 
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		for _, g := range getters {
 			_ = g.call(dm)
 		}
@@ -300,20 +300,18 @@ func TestGetters_ConcurrentReadsOfLoadedDirectory(t *testing.T) {
 
 	ctx := context.Background()
 	var wg sync.WaitGroup
-	for i := 0; i < 50; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-
-			assert.Equal(t, "https://acme.test/new-nonce", dm.NewNonceURL(ctx))
-			assert.Equal(t, "https://acme.test/new-order", dm.NewOrderURL(ctx))
-			assert.Equal(t, "https://acme.test/renewal-info", dm.RenewalInfoURL(ctx))
-			assert.True(t, dm.RequiresEABCached())
-			assert.True(t, dm.ProfileIsPublishedCached("classic"))
-			assert.True(t, dm.SupportsRenewalInfoCached())
-			assert.NotEmpty(t, dm.RawResponseCached())
-			assert.NotEmpty(t, dm.ProfilesCached())
-		}()
+	for range 50 {
+		wg.Go(
+			func() {
+				assert.Equal(t, "https://acme.test/new-nonce", dm.NewNonceURL(ctx))
+				assert.Equal(t, "https://acme.test/new-order", dm.NewOrderURL(ctx))
+				assert.Equal(t, "https://acme.test/renewal-info", dm.RenewalInfoURL(ctx))
+				assert.True(t, dm.RequiresEABCached())
+				assert.True(t, dm.ProfileIsPublishedCached("classic"))
+				assert.True(t, dm.SupportsRenewalInfoCached())
+				assert.NotEmpty(t, dm.RawResponseCached())
+				assert.NotEmpty(t, dm.ProfilesCached())
+			})
 	}
 	wg.Wait()
 

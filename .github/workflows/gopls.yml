@@ -33,7 +33,7 @@ jobs:
 
       - name: run gopls
         run: |
-          OUTPUT=$(gopls check $(find . -name '*.go'))
+          OUTPUT=$(gopls check -severity=hint $(find . -name '*.go'))
           if [ -n "$OUTPUT" ]; then
             echo "$OUTPUT"
             exit 1

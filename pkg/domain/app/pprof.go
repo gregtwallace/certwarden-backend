@@ -94,26 +94,25 @@ func (app *Application) startPprof() error {
 	}
 
 	// start server
-	app.shutdownWaitgroup.Add(1)
-	go func() {
-		defer app.shutdownWaitgroup.Done()
-		//nolint:errcheck // shutting down, who cares
-		defer ln.Close()
+	app.shutdownWaitgroup.Go(
+		func() {
+			//nolint:errcheck // shutting down, who cares
+			defer ln.Close()
 
-		// start server as https or http
-		var err error
-		if app.httpsCert != nil {
-			err = srv.ServeTLS(ln, "", "")
-		} else {
-			err = srv.Serve(ln)
-		}
+			// start server as https or http
+			var err error
+			if app.httpsCert != nil {
+				err = srv.ServeTLS(ln, "", "")
+			} else {
+				err = srv.Serve(ln)
+			}
 
-		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			app.logger.Errorf("pprof server returned error (%s)", err)
-		}
-		app.logger.Info("pprof server shutdown complete")
+			if err != nil && !errors.Is(err, http.ErrServerClosed) {
+				app.logger.Errorf("pprof server returned error (%s)", err)
+			}
+			app.logger.Info("pprof server shutdown complete")
 
-	}()
+		})
 
 	// shutdown server on shutdown signal
 	go func() {

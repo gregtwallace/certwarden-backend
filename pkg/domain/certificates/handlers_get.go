@@ -147,8 +147,9 @@ func (service *Service) GetNewCertOptions(w http.ResponseWriter, r *http.Request
 
 	outputAccounts := []usableAccount{}
 	for i := range accounts {
-		acct := usableAccount{}
-		acct.AccountSummaryResponse = accounts[i].SummaryResponse()
+		acct := usableAccount{
+			AccountSummaryResponse: accounts[i].SummaryResponse(),
+		}
 
 		// get profiles
 		acmeService, err := service.acmeServerService.AcmeService(accounts[i].AcmeServer.ID)

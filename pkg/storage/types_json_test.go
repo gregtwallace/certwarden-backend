@@ -4,7 +4,6 @@ import (
 	"certwarden-backend/pkg/acme"
 	"certwarden-backend/pkg/domain/certificates"
 	"certwarden-backend/pkg/storage"
-	"crypto/x509/pkix"
 	"encoding/asn1"
 	"testing"
 )
@@ -81,19 +80,17 @@ func TestSliceToJsonString_CertExtensions(t *testing.T) {
 	// data
 	sliceOne := []certificates.CertExtension{
 		{
-			Extension: pkix.Extension{
-				Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-				Critical: false,
-				Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-			},
+			Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+			Critical: false,
+			Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 			Description: "OCSP Must Staple",
 		},
 		{
-			Extension: pkix.Extension{
-				Id:       asn1.ObjectIdentifier{4, 6, 5},
-				Critical: true,
-				Value:    []byte{0x0a, 0x0b},
-			},
+			Id:       asn1.ObjectIdentifier{4, 6, 5},
+			Critical: true,
+			Value:    []byte{0x0a, 0x0b},
+
 			Description: "another",
 		},
 	}

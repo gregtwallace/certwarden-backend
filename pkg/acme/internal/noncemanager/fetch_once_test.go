@@ -13,7 +13,7 @@ import (
 
 func TestDefaultTilNext(t *testing.T) {
 	// test 100 random values
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		d := defaultTilNext()
 		if d < 1*time.Second || d > 1*time.Second+500*time.Millisecond {
 			t.Errorf("defaultTilNext returned %v, but expected value between 1s and 1.5s", d)
@@ -300,10 +300,7 @@ func (b *trackingBody) Read(p []byte) (int, error) {
 		b.drained = true
 		return 0, io.EOF
 	}
-	n := len(p)
-	if n > payload-b.data {
-		n = payload - b.data
-	}
+	n := min(len(p), payload-b.data)
 	b.data += n
 	return n, nil
 }
