@@ -28,6 +28,7 @@ linters:
     - govet
     - ineffassign
     - rowserrcheck
+    - staticcheck
     # TODO: review additional linters (after writing more tests)
 
 
@@ -103,6 +104,10 @@ linters:
 
     ineffassign:
       check-escaping-errors: true
+    
+    staticcheck:
+      http-status-code-whitelist: []
+      checks: ["all", "-ST1000", "-ST1003", "-ST1016", "-ST1020", "-ST1021"]
 
   exclusions:
     rules:

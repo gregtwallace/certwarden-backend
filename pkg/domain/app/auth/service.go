@@ -19,7 +19,7 @@ import (
 
 var errServiceComponent = errors.New("necessary auth service component is missing")
 
-// constant for bcrypt cost value
+// BcryptCost is the number of iterations bcrypt performs (work factor)
 const BcryptCost = 12
 
 // App interface is for connecting to the main app

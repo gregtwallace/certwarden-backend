@@ -4,13 +4,19 @@ import (
 	"time"
 )
 
-// create a backup every X amount of time
+// DefaultBackupEnabled specifies if backups are on by default
 const DefaultBackupEnabled = true
+
+// DefaultBackupDays specifies the default interval for automatic backups (in days)
 const DefaultBackupDays = 7
 
 // keep backups for X amount of time OR max count of backups
 // negative means indefinite / don't enforce
+
+// DefaultBackupRetentionDays is the default number of days to keep backups for
 const DefaultBackupRetentionDays = 180
+
+// DefaultBackupRetentionCount is the default count of backups to keep (-1 means indefinite / don't enforce)
 const DefaultBackupRetentionCount = -1
 
 // Config holds the config for the automatic backup service
