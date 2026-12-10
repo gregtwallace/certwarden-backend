@@ -175,7 +175,7 @@ func TestStructToNullableJsonString_acmeError(t *testing.T) {
 				Type:   "urn:ietf:params:acme:error:someThing1",
 				Detail: "whoops",
 			}),
-			new(`{"status":341,"type":"urn:ietf:params:acme:error:someThing1","detail":"whoops"}`),
+			new(`{"type":"urn:ietf:params:acme:error:someThing1","status":341,"detail":"whoops"}`),
 		},
 		{
 			nil,
