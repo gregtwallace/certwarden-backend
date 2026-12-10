@@ -37,26 +37,26 @@ func New(client *http.Client, provider newNonceUrlProvider) *Manager {
 
 // PushNonce saves the nonce string to the nonces buffer. If the buffer is full, the
 // oldest nonce is evicted and the new nonce is saved.
-func (manager *Manager) PushNonce(nonce string) error {
+func (mgr *Manager) PushNonce(nonce string) error {
 	// if nonce is empty, don't save
 	if nonce == "" {
 		return errPushEmptyNonce
 	}
 
 	// save new nonce (evicts oldest if buffer is full)
-	manager.nonceValues.Push(nonce)
+	mgr.nonceValues.Push(nonce)
 
 	return nil
 }
 
 // PopNonce returns the next nonce from the nonce buffer. If the buffer is empty, a new
 // nonce will be acquired by fetching from the newNonceUrl
-func (manager *Manager) PopNonce(ctx context.Context) (string, error) {
+func (mgr *Manager) PopNonce(ctx context.Context) (string, error) {
 	// try to read from buffer
-	nonce, err := manager.nonceValues.Pop()
+	nonce, err := mgr.nonceValues.Pop()
 	if err != nil {
 		// if read failed, fetch from url
-		return manager.fetchNonce(ctx)
+		return mgr.fetchNonce(ctx)
 	}
 
 	return nonce, nil

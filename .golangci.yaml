@@ -107,7 +107,7 @@ linters:
     
     staticcheck:
       http-status-code-whitelist: []
-      checks: ["all", "-ST1000", "-ST1003", "-ST1016", "-ST1020"]
+      checks: ["all", "-ST1000", "-ST1003", "-ST1020"]
 
   exclusions:
     rules:
