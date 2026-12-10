@@ -23,7 +23,7 @@ type App interface {
 	GetLogger() *zap.SugaredLogger
 }
 
-// provider Service struct
+// Service provides the dns-01 acme.sh provider functionality
 type Service struct {
 	logger            *zap.SugaredLogger
 	shellPath         string
@@ -41,7 +41,7 @@ func (service *Service) AcmeChallengeType() acme.ChallengeType {
 // are needed, it is just a no-op.
 func (service *Service) Stop() error { return nil }
 
-// Configuration options
+// Config is used to configure the acme.sh provider
 type Config struct {
 	AcmeShPath  string   `yaml:"acme_sh_path" json:"acme_sh_path"`
 	Environment []string `yaml:"environment" json:"environment"`
