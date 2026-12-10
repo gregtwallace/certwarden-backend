@@ -22,7 +22,6 @@ func (service *Service) AcmeChallengeType() acme.ChallengeType {
 
 func (service *Service) Stop() error { return errWindows }
 
-// Configuration options
 type Config struct {
 }
 

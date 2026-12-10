@@ -18,7 +18,7 @@ type App interface {
 	GetLogger() *zap.SugaredLogger
 }
 
-// provider Service struct
+// Service provides the dns-01 manual provider functionality
 type Service struct {
 	logger            *zap.SugaredLogger
 	shellPath         string
@@ -36,7 +36,7 @@ func (service *Service) AcmeChallengeType() acme.ChallengeType {
 // are needed, it is just a no-op.
 func (service *Service) Stop() error { return nil }
 
-// Configuration options
+// Config contains the dns-01 manual provider configuration options
 type Config struct {
 	Environment  []string `yaml:"environment" json:"environment"`
 	CreateScript string   `yaml:"create_script" json:"create_script"`

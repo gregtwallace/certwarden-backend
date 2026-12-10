@@ -4,14 +4,11 @@ import (
 	"certwarden-backend/pkg/acme"
 )
 
-// var errServiceComponent = errors.New("necessary dns-persist-01 manual component is missing")
-
-// needed components from app - none
+// App is an interface for needed components from app (here: none)
 type App any
 
-// provider Service struct - doesn't need to do anything
-type Service struct {
-}
+// Service struct doesn't need to do anything for dns persist
+type Service struct{}
 
 // ChallengeType returns the ACME Challenge Type this provider uses, which is dns-01-persist
 func (service *Service) AcmeChallengeType() acme.ChallengeType {
@@ -21,9 +18,9 @@ func (service *Service) AcmeChallengeType() acme.ChallengeType {
 // Stop - no-op.
 func (service *Service) Stop() error { return nil }
 
-// Configuration options - none
+// Config is used to configure the dns-persist-01 manual provider
 type Config struct {
-	// todo: if config ever has anything, remove `unsafeAddProvider` in mgr package, line `cfg = new(dnspersist01manual.Config)`
+	// if config ever has anything, remove `unsafeAddProvider` in mgr package, line `cfg = new(dnspersist01manual.Config)`
 }
 
 // NewService creates a new service

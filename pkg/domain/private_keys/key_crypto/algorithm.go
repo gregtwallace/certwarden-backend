@@ -8,7 +8,7 @@ import (
 
 var errUnsupportedAlgorithm = errors.New("unsupported algorithm")
 
-// define Algorithm
+// Algorithm is used as an enum of the supported private key algorithms
 type Algorithm int
 
 // define available Algorithms

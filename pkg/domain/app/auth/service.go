@@ -61,7 +61,7 @@ type Config struct {
 	} `yaml:"oidc"`
 }
 
-// service struct
+// Service provides the authentication service
 type Service struct {
 	logger                    *zap.SugaredLogger
 	output                    *output.Service

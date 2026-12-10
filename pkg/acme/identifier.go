@@ -1,12 +1,14 @@
 package acme
 
-// Identifier is the ACME Identifier object
+// Identifier is the ACME Identifier object as defined under the Authorization
+// object in RFC 8555 section 7.1.4 (See also section 9.7.7)
 type Identifier struct {
 	Type  IdentifierType `json:"type"`
 	Value string         `json:"value"`
 }
 
-// Define ACME identifier types (per RFC 8555 9.7.7)
+// IdentifierType is the string `type` for an ACME Identifier as defined under
+// RFC 8555 section 9.7.7
 type IdentifierType string
 
 const (

@@ -33,21 +33,22 @@ type newVersion struct {
 	mu        sync.RWMutex
 }
 
-// Keys service struct
+// Service provides the application's updater functionality (providing information
+// about new versions of the app)
 type Service struct {
 	logger               *zap.SugaredLogger
 	httpClient           *http.Client
 	output               *output.Service
 	currentVersion       string
 	currentConfigVersion int
-	checkChannel         Channel
+	checkChannel         ReleaseChannel
 	newVersion           newVersion
 }
 
 // Config holds all of the challenge config
 type Config struct {
-	AutoCheck *bool    `yaml:"auto_check"`
-	Channel   *Channel `yaml:"channel"`
+	AutoCheck      *bool           `yaml:"auto_check"`
+	ReleaseChannel *ReleaseChannel `yaml:"channel"`
 }
 
 // NewService creates a new service
@@ -74,7 +75,7 @@ func NewService(app App, cfg *Config) (*Service, error) {
 	service.currentConfigVersion = app.GetConfigVersion()
 
 	// channel to check
-	service.checkChannel = *cfg.Channel
+	service.checkChannel = *cfg.ReleaseChannel
 
 	// start background auto update check service (if enabled)
 	if *cfg.AutoCheck {

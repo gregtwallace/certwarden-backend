@@ -37,7 +37,7 @@ type Storage interface {
 	ServerInUse(accountId int) (inUse bool, err error)
 }
 
-// Acme service struct
+// Service provides the application's ACME server functionality
 type Service struct {
 	logger            *zap.SugaredLogger
 	output            *output.Service

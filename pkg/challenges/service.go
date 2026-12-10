@@ -42,7 +42,7 @@ type Config struct {
 	DNSIDtoDomain   map[string]string `yaml:"domain_aliases"`
 }
 
-// service struct
+// Service provides the application's challenge functionality
 type Service struct {
 	app                    application
 	logger                 *zap.SugaredLogger

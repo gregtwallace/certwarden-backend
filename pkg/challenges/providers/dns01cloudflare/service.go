@@ -21,7 +21,7 @@ type App interface {
 	GetHttpClient() *http.Client
 }
 
-// provider Service struct
+// Service provides the dns-01 Cloudflare provider functionality
 type Service struct {
 	logger           *zap.SugaredLogger
 	shutdownContext  context.Context

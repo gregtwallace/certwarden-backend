@@ -13,7 +13,7 @@ import (
 	"github.com/julienschmidt/httprouter"
 )
 
-// PostPayload is a struct for posting a new key
+// NewPayload is a struct for posting a new key
 type NewPayload struct {
 	Name           *string   `json:"name"`
 	Description    *string   `json:"description"`

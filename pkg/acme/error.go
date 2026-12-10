@@ -6,10 +6,11 @@ import (
 	"strings"
 )
 
-// ACME error
+// Error is a Problem Detail as defined in RFC 7807, and SHOULD be used by ACME to return error
+// responses. (See RFC 8555 section 6.7)
 type Error struct {
-	Status int    `json:"status"`
 	Type   string `json:"type"`
+	Status int    `json:"status"`
 	Detail string `json:"detail"`
 }
 

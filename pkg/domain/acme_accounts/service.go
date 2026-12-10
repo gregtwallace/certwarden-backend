@@ -39,7 +39,7 @@ type Storage interface {
 	GetOneKeyById(id int) (*private_keys.Key, error)
 }
 
-// Accounts service struct
+// Service provides the application's ACME account functionality
 type Service struct {
 	logger            *zap.SugaredLogger
 	output            *output.Service

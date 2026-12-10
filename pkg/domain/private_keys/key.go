@@ -23,7 +23,7 @@ type Key struct {
 	UpdatedAt      time.Time
 }
 
-// keySummaryResponse is a JSON response containing only
+// KeySummaryResponse is a JSON response containing only
 // fields desired for the summary
 type KeySummaryResponse struct {
 	ID             int                  `json:"id"`

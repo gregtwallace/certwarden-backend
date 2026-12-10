@@ -24,7 +24,7 @@ type App interface {
 	GetShutdownWaitGroup() *sync.WaitGroup
 }
 
-// provider Service struct
+// Service provides the http-01 internal provider functionality
 type Service struct {
 	logger            *zap.SugaredLogger
 	shutdownContext   context.Context
@@ -75,7 +75,7 @@ func (service *Service) Stop() (err error) {
 	return nil
 }
 
-// Configuration options
+// Config contains the http-01 internal provider configuration options
 type Config struct {
 	Port *int `yaml:"port" json:"port"`
 }

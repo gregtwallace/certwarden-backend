@@ -21,8 +21,8 @@ type App interface {
 	GetShutdownContext() context.Context
 }
 
-// Configuration options; documentation about how to configure is located at:
-// https://go-acme.github.io/lego/dns/
+// Config contains the go-acme config options; documentation about how to configure
+// is located at: https://go-acme.github.io/lego/dns/
 type Config struct {
 	// Available in docs as "CLI flag name" or "Code"
 	DnsProviderName string `json:"dns_provider_name"`
@@ -36,7 +36,7 @@ type goAcmeProvider interface {
 	CleanUp(ctx context.Context, domain, token, keyAuth string) error
 }
 
-// provider Service struct
+// Service provides the dns-01 go-acme provider functionality
 type Service struct {
 	logger          *zap.SugaredLogger
 	shutdownContext context.Context

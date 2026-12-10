@@ -8,7 +8,7 @@ import (
 // providerConfig is the interface provider configs must satisfy
 type providerConfig any
 
-// service is an interface for a child provider service
+// Service is an interface that any child provider service must implement
 type Service interface {
 	AcmeChallengeType() acme.ChallengeType
 	Provision(domain string, token string, keyAuth acme.KeyAuth) (err error)

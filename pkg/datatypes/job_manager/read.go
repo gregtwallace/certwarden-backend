@@ -52,7 +52,7 @@ func (mgr *Manager[V]) JobExists(job V) *int {
 	return mgr.unsafeJobExists(job)
 }
 
-// allManagerJobs is a struct to return all of the jobs currently in Manager
+// AllManagerJobs is a struct to return all of the jobs currently in Manager
 type AllManagerJobs[V Job[V]] struct {
 	WorkingJobs map[int]V // workerID:job
 	WaitingJobs []V

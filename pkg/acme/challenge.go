@@ -4,7 +4,7 @@ import (
 	"time"
 )
 
-// Define challenge types (per RFC 8555)
+// ChallengeType is a defined value for the `type` field in Challenge Objects, as defined in RFC 8555 section 8
 type ChallengeType string
 
 const (
@@ -15,7 +15,7 @@ const (
 	ChallengeTypeDnsPersist01 ChallengeType = "dns-persist-01"
 )
 
-// ACME challenge object
+// Challenge is an ACME Challenge Object as defined in RFC 8555 section 8
 type Challenge struct {
 	Type      ChallengeType `json:"type"`
 	Url       string        `json:"url"`

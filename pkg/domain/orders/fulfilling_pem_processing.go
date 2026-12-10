@@ -15,6 +15,7 @@ type CertPayload struct {
 	UpdatedAt   time.Time
 }
 
+// Cert is an interface to get relevant certificate data
 // TODO: Get rid of this.
 type Cert interface {
 	PEM() string
