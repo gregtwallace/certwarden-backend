@@ -27,6 +27,7 @@ linters:
     - gocritic
     - govet
     - ineffassign
+    - rowserrcheck
     # TODO: review additional linters (after writing more tests)
 
 
