@@ -23,7 +23,7 @@ type allCertsResponse struct {
 	Certificates      []certificateSummaryResponse `json:"certificates"`
 }
 
-// GetAllCertificates fetches all certs from storage and outputs them as JSON
+// GetAllCerts fetches all certs from storage and outputs them as JSON
 func (service *Service) GetAllCerts(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	// parse pagination and sorting
 	query := pagination_sort.ParseRequestToQuery(r)

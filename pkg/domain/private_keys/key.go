@@ -91,8 +91,7 @@ func (key *Key) Modtime() time.Time {
 
 // end Output Methods
 
-// CryptoPrivateKey() provides a crypto.PrivateKey for the Key
-// for the Account
+// CryptoPrivateKey returns the crypto.PrivateKey from the key's PEM data
 func (key *Key) CryptoPrivateKey() (cryptoKey crypto.PrivateKey, err error) {
 	return (key_crypto.PemStringToKey(key.Pem, key.Algorithm))
 }

@@ -11,6 +11,7 @@ import (
 // functions so that acme_servers.Service satisfies the App interface
 // contained within acme pkg. This allows acme_servers to start up
 // new acme.Service
+
 func (service *Service) GetLogger() *zap.SugaredLogger {
 	return service.logger
 }

@@ -10,7 +10,8 @@ type App any
 // Service struct doesn't need to do anything for dns persist
 type Service struct{}
 
-// ChallengeType returns the ACME Challenge Type this provider uses, which is dns-01-persist
+// AcmeChallengeType returns the ACME Challenge Type this provider uses, which
+// is dns-persist-01
 func (service *Service) AcmeChallengeType() acme.ChallengeType {
 	return acme.ChallengeTypeDnsPersist01
 }
@@ -20,7 +21,8 @@ func (service *Service) Stop() error { return nil }
 
 // Config is used to configure the dns-persist-01 manual provider
 type Config struct {
-	// if config ever has anything, remove `unsafeAddProvider` in mgr package, line `cfg = new(dnspersist01manual.Config)`
+	// if config ever has anything, remove `unsafeAddProvider` in mgr package,
+	// line `cfg = new(dnspersist01manual.Config)`
 }
 
 // NewService creates a new service
@@ -34,7 +36,7 @@ func NewService(app App, cfg *Config) (*Service, error) {
 	return service, nil
 }
 
-// Update Service updates the Service to use the new config
+// UpdateService updates the Service to use the new config
 func (service *Service) UpdateService(app App, cfg *Config) error {
 	// if no config, error
 	// if cfg == nil {

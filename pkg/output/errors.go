@@ -8,12 +8,12 @@ import (
 // implements the Error() interface
 type JsonError JsonResponse
 
-// HttpStatusCode() implements the jsonData interface
+// HttpStatusCode implements the jsonData interface
 func (je *JsonError) HttpStatusCode() int {
 	return je.StatusCode
 }
 
-// Error() implements the error interface
+// Error implements the error interface for JsonError
 func (je *JsonError) Error() string {
 	return fmt.Sprintf("%d: %s", je.StatusCode, je.Message)
 }
@@ -23,6 +23,7 @@ func (je *JsonError) Error() string {
 //
 
 // generic
+
 func ErrorJsonErrNotFound(err error) *JsonError {
 	return &JsonError{
 		StatusCode: 404,
@@ -40,6 +41,7 @@ func ErrorJsonErrInternal(err error) *JsonError {
 var ErrJsonUnauthorized = &JsonError{StatusCode: 401, Message: "unauthorized"}
 
 // storage
+
 func ErrorJsonErrStorageGeneric(err error) *JsonError {
 	return &JsonError{
 		StatusCode: 500,
@@ -55,6 +57,7 @@ func ErrorJsonErrDeleteInUse(recordType string) *JsonError {
 }
 
 // write
+
 func ErrorJsonErrWriteJsonError(err error) *JsonError {
 	return &JsonError{
 		StatusCode: 500,
@@ -63,6 +66,7 @@ func ErrorJsonErrWriteJsonError(err error) *JsonError {
 }
 
 // validation
+
 func ErrorJsonErrValidationFailed(err error) *JsonError {
 	return &JsonError{
 		StatusCode: 400,

@@ -11,7 +11,7 @@ type SafeMap[V any] struct {
 	mu sync.RWMutex
 }
 
-// NewSafeMap creates a new SafeMap using an existing "regular" map
+// NewSafeMapFrom creates a new SafeMap using an existing "regular" map
 func NewSafeMapFrom[V any](regMap map[string]V) *SafeMap[V] {
 	m := make(map[string]V)
 	if regMap != nil {

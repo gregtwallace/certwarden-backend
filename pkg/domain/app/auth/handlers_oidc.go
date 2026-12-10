@@ -17,7 +17,7 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// OIDCLogin checks for a state parameter. If state is found, the client is redirected to the OIDCLoginFinalize
+// OIDCGetLogin checks for a state parameter. If state is found, the client is redirected to the OIDCLoginFinalize
 // handler. If there is no state parameter, the rest of this handler runs directing the client to the OIDC
 // login page of the Idp. If OIDC is not configured it returns an error.
 func (service *Service) OIDCGetLogin(w http.ResponseWriter, r *http.Request) *output.JsonError {

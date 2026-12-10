@@ -120,13 +120,13 @@ func (sm *SessionManager) createSessionCookie(sessionToken string) *http.Cookie 
 	}
 }
 
-// writeSessionCookie writes the auth's session cookie to w
+// WriteSessionCookie writes the auth's session cookie to w
 func (auth *authorization) WriteSessionCookie(w http.ResponseWriter) {
 	cookie := http.Cookie(*auth.sessionCookie)
 	http.SetCookie(w, &cookie)
 }
 
-// deleteSessionCookie writes a dummy session cookie with max age -1 (delete now) to w
+// DeleteSessionCookie writes a dummy session cookie with max age -1 (delete now) to w
 func (sm *SessionManager) DeleteSessionCookie(w http.ResponseWriter) {
 	// make dummy cookie
 	dCookie := sm.createSessionCookie("")

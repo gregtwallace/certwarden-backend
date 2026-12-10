@@ -6,7 +6,8 @@ import (
 	"net/http"
 )
 
-// GetFulfillWorkStatus returns all fulfilling jobs with workers and waiting in queue
+// GetPostProcessWorkStatus returns all post-processing jobs with workers and
+// waiting in queue
 func (service *Service) GetPostProcessWorkStatus(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	// get jobs from manager
 	mgrJobs := service.postProcessing.AllCurrentJobs()

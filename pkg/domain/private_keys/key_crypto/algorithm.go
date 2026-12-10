@@ -22,8 +22,8 @@ const (
 	AlgorithmECDSAp384
 )
 
-// Algorithm custom JSON Marshal (turns the Algorithm into exportable AlgorithmDetails
-// for output)
+// MarshalJSON implements JSON Marshalling for Algorithm (returning a json struct
+// with the value and name details)
 func (alg Algorithm) MarshalJSON() (data []byte, err error) {
 	// get alg details
 	details := alg.details()

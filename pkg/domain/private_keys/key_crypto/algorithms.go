@@ -62,7 +62,7 @@ var keyAlgorithmDetails = []algorithmDetails{
 	},
 }
 
-// ListOfAlgorithms() returns a slice of all Algorithms
+// ListOfAlgorithms returns a slice of all Algorithm
 func ListOfAlgorithms() (algs []Algorithm) {
 	// loop through details to make slice of methods
 	for i := range keyAlgorithmDetails {
@@ -72,7 +72,7 @@ func ListOfAlgorithms() (algs []Algorithm) {
 	return algs
 }
 
-// AlgorithmByValue returns an algorithm based on its Value
+// AlgorithmByStorageValue returns an algorithm based on its storage value
 func AlgorithmByStorageValue(value string) Algorithm {
 	for i := range keyAlgorithmDetails {
 		if value == keyAlgorithmDetails[i].storageValue {

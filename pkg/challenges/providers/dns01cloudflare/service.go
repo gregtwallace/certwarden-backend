@@ -29,7 +29,7 @@ type Service struct {
 	cloudflareClient *cloudflare.Client
 }
 
-// ChallengeType returns the ACME Challenge Type this provider uses, which is dns-01
+// AcmeChallengeType returns the ACME Challenge Type this provider uses, which is dns-01
 func (service *Service) AcmeChallengeType() acme.ChallengeType {
 	return acme.ChallengeTypeDns01
 }
@@ -69,7 +69,7 @@ func NewService(app App, cfg *Config) (*Service, error) {
 	return service, nil
 }
 
-// Update Service updates the Service to use the new config
+// UpdateService updates the Service to use the new config
 func (service *Service) UpdateService(app App, cfg *Config) error {
 	// if no config, error
 	if cfg == nil {

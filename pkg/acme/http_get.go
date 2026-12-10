@@ -47,8 +47,7 @@ func (service *Service) get(url string) (bodyBytes []byte, _ http.Header, _ erro
 	return bodyBytes, resp.Header, nil
 }
 
-// postAsGet implements POST-as-GET as specified in rfc8555 6.3.
-// Specific functions that use this will also need to be defined
+// PostAsGet implements POST-as-GET as specified in rfc8555 6.3.
 func (service *Service) PostAsGet(url string, accountKey AccountKey) (body []byte, headers http.Header, err error) {
 	return service.postToUrlSigned("", url, accountKey)
 }

@@ -26,7 +26,7 @@ type Service struct {
 	acmeDnsResources []acmeDnsResource
 }
 
-// ChallengeType returns the ACME Challenge Type this provider uses, which is dns-01
+// AcmeChallengeType returns the ACME Challenge Type this provider uses, which is dns-01
 func (service *Service) AcmeChallengeType() acme.ChallengeType {
 	return acme.ChallengeTypeDns01
 }

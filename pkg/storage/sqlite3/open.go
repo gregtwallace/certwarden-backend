@@ -30,7 +30,8 @@ type App interface {
 	GetDataStorageAppDataPath() string
 }
 
-// OpenSqlite3Database
+// OpenSqlite3Database opens the db using the app's data path. It returns the db, a
+// cleanup function to call if there is an error later, and an error if any.
 func OpenSqlite3Database(app App) (_ *sql.DB, onErrCleanup func(), _ error) {
 	// full path and append options to the Dsn for connString
 	dbWithPath := app.GetDataStorageAppDataPath() + "/" + dbFilename

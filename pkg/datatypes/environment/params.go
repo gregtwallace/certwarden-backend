@@ -79,7 +79,7 @@ func (p *Params) StringSlice() []string {
 	return p.paramSlice
 }
 
-// Map returns a key value map for the envrionment params. The map is of the form
+// KeyValMap returns a key value map for the envrionment params. The map is of the form
 // map[key]value
 func (p *Params) KeyValMap() map[string]string {
 	if p == nil {

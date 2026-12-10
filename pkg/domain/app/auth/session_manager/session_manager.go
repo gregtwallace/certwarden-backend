@@ -34,7 +34,7 @@ type SessionManager struct {
 	mu       sync.RWMutex
 }
 
-// newSessionManager creates a new sessionManager
+// NewSessionManager creates a new sessionManager
 func NewSessionManager(https, corsPermitted bool, logger *zap.SugaredLogger) *SessionManager {
 	sm := &SessionManager{
 		https:         https,

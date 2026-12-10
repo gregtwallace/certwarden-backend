@@ -21,7 +21,7 @@ type changeEmailPayload struct {
 	Email *string `json:"email"`
 }
 
-// ChangeEmail() is a handler that updates an ACME account with the specified
+// ChangeEmail is a handler that updates an ACME account with the specified
 // email address and saves the updated address to storage
 func (service *Service) ChangeEmail(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	// get id from param

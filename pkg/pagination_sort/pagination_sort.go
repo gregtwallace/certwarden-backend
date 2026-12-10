@@ -21,6 +21,7 @@ type Query struct {
 
 // funcs to access Query members. These allow access to data but prevent changing
 // it outside of this pkg.
+
 func (q Query) Limit() int {
 	// for default value, return -1 which will query ALL results
 	if q.limit == 0 {

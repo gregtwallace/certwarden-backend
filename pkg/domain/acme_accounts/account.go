@@ -127,8 +127,7 @@ func (acct *Account) detailedResponse(service *Service) (accountDetailedResponse
 	}, nil
 }
 
-// AcmeAccountKey() provides a method to create an ACME AccountKey
-// for the Account
+// AcmeAccountKey returns the AccountKey representing an ACME account
 func (acct *Account) AcmeAccountKey() (acmeAcctKey acme.AccountKey, err error) {
 	// get crypto key from the account's key
 	acmeAcctKey.Key, err = acct.AccountKey.CryptoPrivateKey()

@@ -35,7 +35,8 @@ func (pc *privateCertificate) PemContent() string {
 
 // end privateCertificate Output Methods
 
-// DownloadPrivateCertViaHeader
+// DownloadPrivateCertViaHeader downloads the ceritificate and private key
+// (i.e., key + cert (no chain)) and uses the Header to validate the API key
 func (service *Service) DownloadPrivateCertViaHeader(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	// get cert name
 	params := httprouter.ParamsFromContext(r.Context())
@@ -57,7 +58,8 @@ func (service *Service) DownloadPrivateCertViaHeader(w http.ResponseWriter, r *h
 	return nil
 }
 
-// DownloadPrivateCertViaUrl
+// DownloadPrivateCertViaUrl downloads the ceritificate and private key
+// (i.e., key + cert (no chain)) and uses the request URL to validate the API key
 func (service *Service) DownloadPrivateCertViaUrl(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	// get cert name & apiKey
 	params := httprouter.ParamsFromContext(r.Context())

@@ -14,9 +14,9 @@ type Error struct {
 	Detail string `json:"detail"`
 }
 
-// Error() implements the error interface
+// Error implements the error interface for Problem Detail
 func (e *Error) Error() string {
-	return fmt.Sprintf("status: %d; type: %s; detail: %s", e.Status, e.Type, e.Detail)
+	return fmt.Sprintf("type: %s; status: %d; detail: %s", e.Type, e.Status, e.Detail)
 }
 
 // unmarshalErrorResponse attempts to unmarshal into the error response object. If
