@@ -5,7 +5,7 @@ import (
 	"context"
 )
 
-// PostNewAccount inserts a new account into the db
+// PostNewAcmeAccount inserts a new account into the db
 func (store *Storage) PostNewAcmeAccount(payload *acme_accounts.NewPayload) (*acme_accounts.Account, error) {
 	ctx, cancel := context.WithTimeout(store.shutdownContext, store.timeout)
 	defer cancel()

@@ -44,7 +44,7 @@ func (service *Service) getKey(id int) (*Key, *output.JsonError) {
 	return key, nil
 }
 
-// nameValid returns true if the specified key name is acceptable and
+// IsValidName returns true if the specified key name is acceptable and
 // false if it is not. This check includes validating specified
 // characters and also confirms the name is not already in use by another
 // key. If an id is specified, the name will also be accepted if the name
@@ -73,7 +73,7 @@ func (service *Service) IsValidName(keyName string, keyId *int) bool {
 	return false
 }
 
-// GetAvailableKeys returns a list of all available keys; storage should
+// AvailableKeys returns a list of all available keys; storage should
 // return keys that exist but are not already in use by an account or a
 // certificate
 // TODO: Maybe move business logic here instead of in storage

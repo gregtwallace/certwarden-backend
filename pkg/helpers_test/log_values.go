@@ -12,7 +12,7 @@ import (
 // other than a function is passed, GetFunctionName may panic or perform other unspecified
 // behaviors. Additionally, if an inline function is passed, the name is likely
 // non-deterministic
-func GetFunctionName(f interface{}) string {
+func GetFunctionName(f any) string {
 	// check for nil
 	runtimeFunc := runtime.FuncForPC(reflect.ValueOf(f).Pointer())
 	if runtimeFunc == nil {

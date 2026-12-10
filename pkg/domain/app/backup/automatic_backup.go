@@ -4,13 +4,19 @@ import (
 	"time"
 )
 
-// create a backup every X amount of time
+// DefaultBackupEnabled specifies if backups are on by default
 const DefaultBackupEnabled = true
+
+// DefaultBackupDays specifies the default interval for automatic backups (in days)
 const DefaultBackupDays = 7
 
 // keep backups for X amount of time OR max count of backups
 // negative means indefinite / don't enforce
+
+// DefaultBackupRetentionDays is the default number of days to keep backups for
 const DefaultBackupRetentionDays = 180
+
+// DefaultBackupRetentionCount is the default count of backups to keep (-1 means indefinite / don't enforce)
 const DefaultBackupRetentionCount = -1
 
 // Config holds the config for the automatic backup service
@@ -102,59 +108,12 @@ func (service *Service) StartAutoBackupService(app App, cfg *Config) {
 	service.logger.Infof("starting automatic data backup service")
 
 	// start go routine for auto backups
-	shutdownWg.Add(1)
-	go func() {
-		defer shutdownWg.Done()
-		nextBackup := lastBackupTime.Add(backupInterval)
+	shutdownWg.Go(
+		func() {
+			nextBackup := lastBackupTime.Add(backupInterval)
 
-		for {
-			delayTimer := time.NewTimer(time.Until(nextBackup))
-
-			select {
-			case <-shutdownCtx.Done():
-				// ensure timer releases resources
-				if !delayTimer.Stop() {
-					<-delayTimer.C
-				}
-
-				// exit
-				service.logger.Info("automatic data backup service shutdown complete")
-				return
-
-			case <-delayTimer.C:
-				// continue and run
-			}
-
-			// create a backup and update last backup time
-			newBackupFileDetails, err := service.CreateBackupOnDisk()
-			if err != nil {
-				// fail: try again in a day
-				nextBackup = time.Now().Add(24 * time.Hour)
-
-				service.logger.Errorf("failed to create automatic on disk backup (%s), will try again at %s", err, nextBackup)
-
-			} else {
-				// success: run again after next interval
-				nextBackup = time.Unix(int64(newBackupFileDetails.unixTime()), 0).Add(backupInterval)
-
-				err = service.deleteCountGreaterThan(retentionCount)
-				if err != nil {
-					service.logger.Errorf("failed to delete backups over retention count (%s)", err)
-				}
-			}
-		}
-	}()
-
-	// start go routine for auto delete (if time based retention policy is set)
-	if retentionDuration > 0 {
-		shutdownWg.Add(1)
-		go func() {
-			defer shutdownWg.Done()
-			service.logger.Infof("starting data backup time based deletion service")
-
-			nextDelete := oldestBackupTime.Add(retentionDuration)
 			for {
-				delayTimer := time.NewTimer(time.Until(nextDelete))
+				delayTimer := time.NewTimer(time.Until(nextBackup))
 
 				select {
 				case <-shutdownCtx.Done():
@@ -164,26 +123,71 @@ func (service *Service) StartAutoBackupService(app App, cfg *Config) {
 					}
 
 					// exit
-					service.logger.Info("data backup time based deletion service shutdown complete")
+					service.logger.Info("automatic data backup service shutdown complete")
 					return
 
 				case <-delayTimer.C:
 					// continue and run
 				}
 
-				// do delete
-				oldestBackupTime, err = service.deleteOlderThan(retentionDuration)
+				// create a backup and update last backup time
+				newBackupFileDetails, err := service.CreateBackupOnDisk()
 				if err != nil {
 					// fail: try again in a day
-					nextDelete = time.Now().Add(24 * time.Hour)
+					nextBackup = time.Now().Add(24 * time.Hour)
 
-					service.logger.Errorf("failed to delete backups over retention time duration (%s), will try again at %s", err, nextDelete)
+					service.logger.Errorf("failed to create automatic on disk backup (%s), will try again at %s", err, nextBackup)
 
 				} else {
-					// success: run again when oldest backup hits threshhold
-					nextDelete = oldestBackupTime.Add(retentionDuration)
+					// success: run again after next interval
+					nextBackup = time.Unix(int64(newBackupFileDetails.unixTime()), 0).Add(backupInterval)
+
+					err = service.deleteCountGreaterThan(retentionCount)
+					if err != nil {
+						service.logger.Errorf("failed to delete backups over retention count (%s)", err)
+					}
 				}
 			}
-		}()
+		})
+
+	// start go routine for auto delete (if time based retention policy is set)
+	if retentionDuration > 0 {
+		shutdownWg.Go(
+			func() {
+				service.logger.Infof("starting data backup time based deletion service")
+
+				nextDelete := oldestBackupTime.Add(retentionDuration)
+				for {
+					delayTimer := time.NewTimer(time.Until(nextDelete))
+
+					select {
+					case <-shutdownCtx.Done():
+						// ensure timer releases resources
+						if !delayTimer.Stop() {
+							<-delayTimer.C
+						}
+
+						// exit
+						service.logger.Info("data backup time based deletion service shutdown complete")
+						return
+
+					case <-delayTimer.C:
+						// continue and run
+					}
+
+					// do delete
+					oldestBackupTime, err = service.deleteOlderThan(retentionDuration)
+					if err != nil {
+						// fail: try again in a day
+						nextDelete = time.Now().Add(24 * time.Hour)
+
+						service.logger.Errorf("failed to delete backups over retention time duration (%s), will try again at %s", err, nextDelete)
+
+					} else {
+						// success: run again when oldest backup hits threshhold
+						nextDelete = oldestBackupTime.Add(retentionDuration)
+					}
+				}
+			})
 	}
 }

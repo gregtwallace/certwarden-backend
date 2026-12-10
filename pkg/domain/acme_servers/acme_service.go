@@ -11,18 +11,19 @@ import (
 // functions so that acme_servers.Service satisfies the App interface
 // contained within acme pkg. This allows acme_servers to start up
 // new acme.Service
-func (serv *Service) GetLogger() *zap.SugaredLogger {
-	return serv.logger
+
+func (service *Service) GetLogger() *zap.SugaredLogger {
+	return service.logger
 }
 
-func (serv *Service) GetHttpClient() *http.Client {
-	return serv.httpClient
+func (service *Service) GetHttpClient() *http.Client {
+	return service.httpClient
 }
 
-func (serv *Service) GetShutdownContext() context.Context {
-	return serv.shutdownContext
+func (service *Service) GetShutdownContext() context.Context {
+	return service.shutdownContext
 }
 
-func (serv *Service) GetShutdownWaitGroup() *sync.WaitGroup {
-	return serv.shutdownWaitgroup
+func (service *Service) GetShutdownWaitGroup() *sync.WaitGroup {
+	return service.shutdownWaitgroup
 }

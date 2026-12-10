@@ -153,7 +153,8 @@ func (pfxpcc *pfxPrivateCertificateChain) PfxContent(legacy3DES bool) (pfxData [
 
 // end privateCertificateChain Output Methods
 
-// DownloadPfxViaHeader
+// DownloadPfxViaHeader downloads a PFX file and uses the request header to validate the
+// API key
 func (service *Service) DownloadPfxViaHeader(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	// get cert name
 	params := httprouter.ParamsFromContext(r.Context())
@@ -181,7 +182,7 @@ func (service *Service) DownloadPfxViaHeader(w http.ResponseWriter, r *http.Requ
 	return nil
 }
 
-// DownloadPfxViaUrl
+// DownloadPfxViaUrl downloads a PFX file and uses the request URL to validate the API key
 func (service *Service) DownloadPfxViaUrl(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	// get cert name & apiKey
 	params := httprouter.ParamsFromContext(r.Context())

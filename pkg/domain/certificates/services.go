@@ -42,7 +42,7 @@ type Storage interface {
 	PostNewKey(*private_keys.NewPayload) (*private_keys.Key, error)
 }
 
-// Keys service struct
+// Service provides the application's certificate functionality
 type Service struct {
 	logger            *zap.SugaredLogger
 	output            *output.Service

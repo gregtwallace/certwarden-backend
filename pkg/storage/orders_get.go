@@ -250,6 +250,11 @@ func (store *Storage) GetAllValidCurrentOrders(q pagination_sort.Query) (ordersS
 		ordersSlice = append(ordersSlice, oneOrderConvert)
 	}
 
+	// final check for errors from iterating over rows
+	if rows.Err() != nil {
+		return nil, 0, err
+	}
+
 	return ordersSlice, totalRows, nil
 }
 
@@ -465,6 +470,11 @@ func (store *Storage) GetOrdersByCert(certId int, q pagination_sort.Query) (orde
 		ordersSlice = append(ordersSlice, oneOrderConvert)
 	}
 
+	// final check for errors from iterating over rows
+	if rows.Err() != nil {
+		return nil, 0, err
+	}
+
 	return ordersSlice, totalRows, nil
 }
 
@@ -505,6 +515,11 @@ func (store *Storage) GetAllIncompleteOrderIds() (orderIds []int, _ error) {
 		}
 
 		orderIds = append(orderIds, orderId)
+	}
+
+	// final check for errors from iterating over rows
+	if rows.Err() != nil {
+		return nil, err
 	}
 
 	return orderIds, nil
@@ -733,6 +748,11 @@ func (store *Storage) GetOrders(orderIDs []int) (ordersSlice []*orders.Order, _ 
 			return nil, err
 		}
 		ordersSlice = append(ordersSlice, oneOrderConvert)
+	}
+
+	// final check for errors from iterating over rows
+	if rows.Err() != nil {
+		return nil, err
 	}
 
 	// no result if < 1

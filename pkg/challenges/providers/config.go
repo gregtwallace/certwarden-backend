@@ -10,13 +10,16 @@ import (
 	"certwarden-backend/pkg/challenges/providers/http01internal"
 )
 
-// internal base config
+// InternalConfig is the base configuration that is common to all providers
+// but is not actually used by the provider's package. It is used by the
+// manager to configure the provider.
 type InternalConfig struct {
 	Domains                  []string `yaml:"domains"`
 	PostProvisionWaitSeconds int      `yaml:"post_resource_provision_wait"`
 }
 
-// provider manager configs
+// ConfigManagerHttp01Internal is internal manager confuration for an
+// http01internal challenge provider
 type ConfigManagerHttp01Internal struct {
 	InternalConfig         `yaml:",inline"`
 	*http01internal.Config `yaml:",inline"`

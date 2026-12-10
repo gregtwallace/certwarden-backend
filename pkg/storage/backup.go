@@ -1,6 +1,6 @@
 package storage
 
-// LockForBackup starts a sql transaction that aquires a SHARED (read only)
+// LockDBForBackup starts a sql transaction that aquires a SHARED (read only)
 // lock on the db and returns a function to end that lock. File copy or other
 // filesystem backup action should be performed between the two functions
 func (store *Storage) LockDBForBackup() (unlockFunc func(), err error) {

@@ -106,7 +106,7 @@ type passwordChangePayload struct {
 	ConfirmNewPassword string `json:"confirm_new_password"`
 }
 
-// ChangePassword allows a user to change their password
+// LocalChangePassword allows a user to change their password
 func (service *Service) LocalChangePassword(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	if !service.methodLocalEnabled() {
 		return output.ErrorJsonErrNotFound(errors.New("auth: change password if for local logins, which are not configured"))

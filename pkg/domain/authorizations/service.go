@@ -18,7 +18,7 @@ type App interface {
 	GetAcmeServerService() *acme_servers.Service
 }
 
-// service struct
+// Service provides the application's ACME Authorization functionality
 type Service struct {
 	logger            *zap.SugaredLogger
 	acmeServerService *acme_servers.Service

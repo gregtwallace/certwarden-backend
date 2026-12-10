@@ -19,7 +19,7 @@ type App interface {
 	GetShutdownWaitGroup() *sync.WaitGroup
 }
 
-// Acme service struct
+// Service provides the interface to the external ACME service
 type Service struct {
 	// TODO: remove this
 	shutdownContext context.Context

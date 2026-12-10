@@ -3,7 +3,6 @@ package storage_test
 import (
 	"certwarden-backend/pkg/domain/certificates"
 	"certwarden-backend/pkg/helpers_test"
-	"crypto/x509/pkix"
 	"database/sql"
 	"encoding/asn1"
 	"fmt"
@@ -27,11 +26,10 @@ func TestPostNewCert(t *testing.T) {
 		City:               "los santos",
 		CSRExtraExtensions: []certificates.CertExtension{
 			{
-				Extension: pkix.Extension{
-					Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-					Critical: false,
-					Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-				},
+				Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+				Critical: false,
+				Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 				Description: "OCSP Must Staple",
 			},
 		},
@@ -102,11 +100,10 @@ func TestPostNewCert(t *testing.T) {
 				City:                 new("los santos"),
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-							Critical: false,
-							Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-						},
+						Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+						Critical: false,
+						Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 						Description: "OCSP Must Staple",
 					},
 				},
@@ -209,11 +206,10 @@ func TestPostNewCert(t *testing.T) {
 				City:               new("los santos"),
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-							Critical: false,
-							Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-						},
+						Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+						Critical: false,
+						Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 						Description: "OCSP Must Staple",
 					},
 				},
@@ -250,11 +246,10 @@ func TestPostNewCert(t *testing.T) {
 				City:               new("los santos"),
 				CSRExtraExtensions: []certificates.CertExtension{
 					{
-						Extension: pkix.Extension{
-							Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
-							Critical: false,
-							Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
-						},
+						Id:       asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 24},
+						Critical: false,
+						Value:    []byte{0x30, 0x03, 0x02, 0x01, 0x05},
+
 						Description: "OCSP Must Staple",
 					},
 				},

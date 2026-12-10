@@ -18,12 +18,12 @@ var (
 	errBadChannel = errors.New("channel not found in remote version.json")
 )
 
-// Channels
-type Channel string
+// ReleaseChannel is a string that uniquely idenifies a release channel.
+type ReleaseChannel string
 
 const (
-	ChannelRelease Channel = "release"
-	ChannelBeta    Channel = "beta"
+	ChannelRelease ReleaseChannel = "release"
+	ChannelBeta    ReleaseChannel = "beta"
 )
 
 // fetchNewVersion fetches the remote version.json and updates the service

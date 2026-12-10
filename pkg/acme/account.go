@@ -25,7 +25,7 @@ type acmeNewAccountPayload struct {
 	ExternalAccountBinding *acmeSignedMessage `json:"externalAccountBinding,omitempty"`
 }
 
-// LE response to account data post/update
+// Account is an ACME Account Object as defined in RFC 8555 section 7.1.2
 type Account struct {
 	Status    string     `json:"status"`
 	Contact   []string   `json:"contact"`

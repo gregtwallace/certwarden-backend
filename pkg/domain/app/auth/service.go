@@ -19,7 +19,7 @@ import (
 
 var errServiceComponent = errors.New("necessary auth service component is missing")
 
-// constant for bcrypt cost value
+// BcryptCost is the number of iterations bcrypt performs (work factor)
 const BcryptCost = 12
 
 // App interface is for connecting to the main app
@@ -61,7 +61,7 @@ type Config struct {
 	} `yaml:"oidc"`
 }
 
-// service struct
+// Service provides the authentication service
 type Service struct {
 	logger                    *zap.SugaredLogger
 	output                    *output.Service
@@ -167,7 +167,7 @@ func NewService(app App, cfg *Config) (*Service, error) {
 	return service, nil
 }
 
-// make ValidateAuthHeader available to App
+// ValidateAuthHeader makes session manager's ValidateAuthHeader available to App
 func (service *Service) ValidateAuthHeader(r *http.Request, w http.ResponseWriter, logTaskName string) error {
 	_, err := service.sessionManager.ValidateAuthHeader(r, w, logTaskName)
 	return err

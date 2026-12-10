@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -143,15 +144,7 @@ func (oef *oidcExtraFuncs) RefreshCheck() error {
 	if t.Scope != "" {
 		responseScopes := strings.Split(t.Scope, " ")
 		for _, requiredScope := range oidcRequiredScopes {
-			found := false
-			for _, responseScope := range responseScopes {
-				if requiredScope == responseScope {
-					found = true
-					break
-				}
-			}
-
-			if !found {
+			if !slices.Contains(responseScopes, requiredScope) {
 				return fmt.Errorf("oidc refresh failed, required scope '%s' was not granted", requiredScope)
 			}
 		}
@@ -175,23 +168,21 @@ func (service *Service) startOidcCleanerService(ctx context.Context, wg *sync.Wa
 		return time.Now().After(v.createdAt.Add(oidcPendingSessionMinExp))
 	}
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(
+		func() {
+			for {
+				select {
+				case <-ctx.Done():
+					// exit
+					service.logger.Info("oidc panding session cleaner service shutdown complete")
+					return
 
-		for {
-			select {
-			case <-ctx.Done():
-				// exit
-				service.logger.Info("oidc panding session cleaner service shutdown complete")
-				return
+				case <-time.After(2 * oidcPendingSessionMinExp):
+					// continue and run
+				}
 
-			case <-time.After(2 * oidcPendingSessionMinExp):
-				// continue and run
+				// run delete func against sessions map
+				service.oidc.pendingSessions.DeleteFunc(deleteFunc)
 			}
-
-			// run delete func against sessions map
-			service.oidc.pendingSessions.DeleteFunc(deleteFunc)
-		}
-	}()
+		})
 }

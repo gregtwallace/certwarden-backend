@@ -1,6 +1,7 @@
 package safemap
 
 import (
+	"maps"
 	"sync"
 )
 
@@ -10,7 +11,7 @@ type SafeMap[V any] struct {
 	mu sync.RWMutex
 }
 
-// NewSafeMap creates a new SafeMap using an existing "regular" map
+// NewSafeMapFrom creates a new SafeMap using an existing "regular" map
 func NewSafeMapFrom[V any](regMap map[string]V) *SafeMap[V] {
 	m := make(map[string]V)
 	if regMap != nil {
@@ -63,9 +64,7 @@ func (sm *SafeMap[V]) CopyToMap(dst map[string]V) {
 	sm.mu.RLock()
 	defer sm.mu.RUnlock()
 
-	for k, v := range sm.m {
-		dst[k] = v
-	}
+	maps.Copy(dst, sm.m)
 }
 
 // Add creates the named key and inserts the specified value.

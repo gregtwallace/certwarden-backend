@@ -112,7 +112,7 @@ func TestUpdateDirectory_NoFetchWhenNotDue(t *testing.T) {
 	dm.updateDirectory(ctx)
 	require.Equal(t, int64(1), tr.hits.Load())
 
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		dm.updateDirectory(ctx)
 	}
 
@@ -374,7 +374,7 @@ func TestUpdateDirectory_FailureBackoff(t *testing.T) {
 	require.Equal(t, int64(1), tr.hits.Load())
 
 	// quick failures must not cause a fetch storm
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		dm.updateDirectory(ctx)
 	}
 	assert.Equal(t, int64(1), tr.hits.Load(), "calls inside the backoff window must not refetch")
@@ -541,12 +541,11 @@ func TestUpdateDirectory_ConcurrentFirstFetch(t *testing.T) {
 	ctx := context.Background()
 
 	var wg sync.WaitGroup
-	for i := 0; i < 50; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			dm.updateDirectory(ctx)
-		}()
+	for range 50 {
+		wg.Go(
+			func() {
+				dm.updateDirectory(ctx)
+			})
 	}
 	wg.Wait()
 

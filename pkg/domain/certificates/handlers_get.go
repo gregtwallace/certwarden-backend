@@ -23,7 +23,7 @@ type allCertsResponse struct {
 	Certificates      []certificateSummaryResponse `json:"certificates"`
 }
 
-// GetAllCertificates fetches all certs from storage and outputs them as JSON
+// GetAllCerts fetches all certs from storage and outputs them as JSON
 func (service *Service) GetAllCerts(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	// parse pagination and sorting
 	query := pagination_sort.ParseRequestToQuery(r)
@@ -147,8 +147,9 @@ func (service *Service) GetNewCertOptions(w http.ResponseWriter, r *http.Request
 
 	outputAccounts := []usableAccount{}
 	for i := range accounts {
-		acct := usableAccount{}
-		acct.AccountSummaryResponse = accounts[i].SummaryResponse()
+		acct := usableAccount{
+			AccountSummaryResponse: accounts[i].SummaryResponse(),
+		}
 
 		// get profiles
 		acmeService, err := service.acmeServerService.AcmeService(accounts[i].AcmeServer.ID)

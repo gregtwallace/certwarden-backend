@@ -11,7 +11,7 @@ type domainAliasesResponse struct {
 	DomainAliases []domainAliasJson `json:"domain_aliases"`
 }
 
-// GetAllProviders returns all of the providers in manager
+// GetDomainAliases returns all of the domain aliases covered by the challenges service
 func (service *Service) GetDomainAliases(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	// no validation needed
 

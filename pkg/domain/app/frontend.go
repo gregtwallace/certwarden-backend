@@ -48,13 +48,14 @@ func setContentSecurityPolicy(w http.ResponseWriter, nonce []byte) {
 	}
 
 	// make csp header value
-	csp := ""
+	var csp strings.Builder
 	for _, s := range contentSecurityPolicy {
-		csp += s + "; "
+		csp.WriteString(s)
+		csp.WriteString("; ")
 	}
 
 	// set header (overwrites any other CSP header)
-	w.Header().Set("Content-Security-Policy", csp)
+	w.Header().Set("Content-Security-Policy", csp.String())
 }
 
 // frontendFileHandler provides a handler for the frontend files

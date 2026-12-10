@@ -24,7 +24,7 @@ type App interface {
 	GetShutdownWaitGroup() *sync.WaitGroup
 }
 
-// Keys service struct
+// Service provides the application backup functionality
 type Service struct {
 	cleanDataStorageRootPath   string
 	cleanDataStorageBackupPath string

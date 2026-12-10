@@ -26,8 +26,7 @@ type UpdatePayload struct {
 	UpdatedAt   time.Time  `json:"-"`
 }
 
-// UpdatePayload is a handler that sets the name and description of an account
-// within storage
+// PutNameDescAccount is a handler that can set the name and description of an account in storage
 func (service *Service) PutNameDescAccount(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	// payload decoding
 	var payload UpdatePayload

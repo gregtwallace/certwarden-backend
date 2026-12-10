@@ -54,7 +54,7 @@ func (store *Storage) AcmeAccountInUse(accountId int) (inUse bool, err error) {
 	return false, nil
 }
 
-// DeleteAccount deletes an account from the database
+// DeleteAcmeAccount deletes an account from the database
 func (store *Storage) DeleteAcmeAccount(id int) error {
 	// check that delete is safe
 	inUse, err := store.AcmeAccountInUse(id)

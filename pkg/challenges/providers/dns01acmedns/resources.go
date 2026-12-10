@@ -105,7 +105,7 @@ func (service *Service) Provision(domain, _ string, keyAuth acme.KeyAuth) error 
 	return nil
 }
 
-// Derovision updates the acme-dns resource corresponding to domain with
+// Deprovision updates the acme-dns resource corresponding to domain with
 // a dummy value. This probably isn't really needed and this function could just
 // be an empty stub, but clearing the data doesn't hurt.
 func (service *Service) Deprovision(domain, _ string, _ acme.KeyAuth) error {

@@ -88,10 +88,9 @@ func (service *Service) GetFulfillWorkStatus(w http.ResponseWriter, r *http.Requ
 
 	// final response
 	jobsResp := &orderWorkStatusResponse{
-		JsonResponse: output.JsonResponse{
-			StatusCode: http.StatusOK,
-			Message:    "ok",
-		},
+		StatusCode: http.StatusOK,
+		Message:    "ok",
+
 		JobsWorking: workingResp,
 		JobsWaiting: waitingResp,
 	}

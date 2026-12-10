@@ -148,101 +148,98 @@ func (sc *SafeCert) startOCSPManagement() {
 	stopCtx, cancel := context.WithCancel(sc.shutdownCtx)
 	sc.stopOCSPMgmt = cancel
 
-	sc.shutdownWg.Add(1)
-	go func() {
-		// defer wg Done
-		defer sc.shutdownWg.Done()
+	sc.shutdownWg.Go(
+		func() {
+			for {
+				// need write lock for OCSP updates
+				// Note: This will block until the original called of startOCSPManagement()
+				// releases its write lock.
+				sc.mu.Lock()
 
-		for {
-			// need write lock for OCSP updates
-			// Note: This will block until the original called of startOCSPManagement()
-			// releases its write lock.
-			sc.mu.Lock()
+				// get OCSP response from OCSP server
+				var nextRunTime time.Time
+				ocspResp, err := getOCSPResponse(sc.leafCert, sc.issuerCert, sc.httpClient)
+				if err != nil {
+					// remove old OCSP if it is expired (aka Now is past non-zero NextUpdate)
+					if sc.ocspResp != nil && !sc.ocspResp.NextUpdate.IsZero() && time.Now().After(sc.ocspResp.NextUpdate) {
+						sc.ocspResp = nil
+					}
 
-			// get OCSP response from OCSP server
-			var nextRunTime time.Time
-			ocspResp, err := getOCSPResponse(sc.leafCert, sc.issuerCert, sc.httpClient)
-			if err != nil {
-				// remove old OCSP if it is expired (aka Now is past non-zero NextUpdate)
-				if sc.ocspResp != nil && !sc.ocspResp.NextUpdate.IsZero() && time.Now().After(sc.ocspResp.NextUpdate) {
-					sc.ocspResp = nil
-				}
+					// use exponential backoff to try again
+					nextRunTime = time.Now().Add(bo.NextBackOff())
 
-				// use exponential backoff to try again
-				nextRunTime = time.Now().Add(bo.NextBackOff())
+					// if the existing stapled OCSP will expire before next bo retry, retry on the
+					// existing stapled expiration instead
+					if sc.ocspResp != nil && sc.ocspResp.NextUpdate.Before(nextRunTime) {
+						nextRunTime = sc.ocspResp.NextUpdate
+					}
 
-				// if the existing stapled OCSP will expire before next bo retry, retry on the
-				// existing stapled expiration instead
-				if sc.ocspResp != nil && sc.ocspResp.NextUpdate.Before(nextRunTime) {
-					nextRunTime = sc.ocspResp.NextUpdate
-				}
-
-			} else {
-				// Good ocspResp
-				// set safe cert's OCSP
-				sc.ocspResp = ocspResp
-
-				// calculate next OCSP check
-				// see: https://cabforum.org/uploads/CA-Browser-Forum-TLS-BRs-v2.0.2.pdf
-				if ocspResp.NextUpdate.IsZero() {
-					// if no next update time, new info always available -- just use 1 day
-					nextRunTime = time.Now().Add(24 * time.Hour)
 				} else {
-					// there is a next update; calculate validity and schedule next run accordingly
-					validityDuration := ocspResp.NextUpdate.Sub(ocspResp.ThisUpdate)
+					// Good ocspResp
+					// set safe cert's OCSP
+					sc.ocspResp = ocspResp
 
-					// https://cabforum.org/uploads/CA-Browser-Forum-TLS-BRs-v2.0.2.pdf s4.9.10, bullet 3
-					if validityDuration < 16*time.Hour {
-						// less than 16 hours of validity, CA must update prior to half-way point, so try
-						// at half way
-						nextRunTime = ocspResp.ThisUpdate.Add(validityDuration / 2)
+					// calculate next OCSP check
+					// see: https://cabforum.org/uploads/CA-Browser-Forum-TLS-BRs-v2.0.2.pdf
+					if ocspResp.NextUpdate.IsZero() {
+						// if no next update time, new info always available -- just use 1 day
+						nextRunTime = time.Now().Add(24 * time.Hour)
 					} else {
-						// bullet 4 (>= 16 hour validity)
-						// CA SHALL update at least 8 hours prior to NextUpdate
-						// BUT no later than 4 days after ThisUpdate
-						nextMinus8Hour := ocspResp.NextUpdate.Add(-8 * time.Hour) // note: add negative duration
-						thisPlus4Day := ocspResp.ThisUpdate.Add(4 * 24 * time.Hour)
+						// there is a next update; calculate validity and schedule next run accordingly
+						validityDuration := ocspResp.NextUpdate.Sub(ocspResp.ThisUpdate)
 
-						// so do whichever of these is sooner
-						if nextMinus8Hour.Before(thisPlus4Day) {
-							nextRunTime = nextMinus8Hour
+						// https://cabforum.org/uploads/CA-Browser-Forum-TLS-BRs-v2.0.2.pdf s4.9.10, bullet 3
+						if validityDuration < 16*time.Hour {
+							// less than 16 hours of validity, CA must update prior to half-way point, so try
+							// at half way
+							nextRunTime = ocspResp.ThisUpdate.Add(validityDuration / 2)
 						} else {
-							nextRunTime = thisPlus4Day
+							// bullet 4 (>= 16 hour validity)
+							// CA SHALL update at least 8 hours prior to NextUpdate
+							// BUT no later than 4 days after ThisUpdate
+							nextMinus8Hour := ocspResp.NextUpdate.Add(-8 * time.Hour) // note: add negative duration
+							thisPlus4Day := ocspResp.ThisUpdate.Add(4 * 24 * time.Hour)
+
+							// so do whichever of these is sooner
+							if nextMinus8Hour.Before(thisPlus4Day) {
+								nextRunTime = nextMinus8Hour
+							} else {
+								nextRunTime = thisPlus4Day
+							}
 						}
+					}
+
+					// if after all of that, somehow the nextRunTime is before now, use exponential
+					// backoff for the delay
+					if nextRunTime.Before(time.Now()) {
+						nextRunTime = time.Now().Add(bo.NextBackOff())
+					} else {
+						// if time is sane and in the future, reset backoff
+						bo.Reset()
 					}
 				}
 
-				// if after all of that, somehow the nextRunTime is before now, use exponential
-				// backoff for the delay
-				if nextRunTime.Before(time.Now()) {
-					nextRunTime = time.Now().Add(bo.NextBackOff())
-				} else {
-					// if time is sane and in the future, reset backoff
-					bo.Reset()
+				// make timer to check for next OCSP update
+				nextTimer := time.NewTimer(time.Until(nextRunTime.Truncate(time.Second).Add(time.Second)))
+
+				// OCSP update done
+				sc.mu.Unlock()
+
+				select {
+				case <-stopCtx.Done():
+					// context canceled (stop OCSP task for this cert)
+
+					// ensure timer releases resources
+					if !nextTimer.Stop() {
+						<-nextTimer.C
+					}
+
+					// end routine
+					return
+
+				case <-nextTimer.C:
+					// run next OCSP update
 				}
 			}
-
-			// make timer to check for next OCSP update
-			nextTimer := time.NewTimer(time.Until(nextRunTime.Truncate(time.Second).Add(time.Second)))
-
-			// OCSP update done
-			sc.mu.Unlock()
-
-			select {
-			case <-stopCtx.Done():
-				// context canceled (stop OCSP task for this cert)
-
-				// ensure timer releases resources
-				if !nextTimer.Stop() {
-					<-nextTimer.C
-				}
-
-				// end routine
-				return
-
-			case <-nextTimer.C:
-				// run next OCSP update
-			}
-		}
-	}()
+		})
 }

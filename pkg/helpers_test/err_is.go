@@ -26,7 +26,10 @@ func NewTestErrorStringComp(errText string) testStringCompError {
 	return testStringCompError{Inner: errors.New(errText)}
 }
 
-// ErrorsIs
+// ErrorsIs is a custom implmentation of errors.Is. It behaves exactly as errors.Is unless
+// the target error is of type `testStringCompError`. If the target is this custom type
+// the string value of err is checked to see if it contains the string value of target and
+// if so it returns true, otherwise false
 func ErrorsIs(err, target error) bool {
 	// check if target is our special error type and if not, just do a normal errors.Is()
 	tError, isTestErrStringCmp := errors.AsType[testStringCompError](target)

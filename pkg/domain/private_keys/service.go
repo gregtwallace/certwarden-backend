@@ -36,7 +36,7 @@ type Storage interface {
 	KeyInUse(id int) (inUse bool, err error)
 }
 
-// Keys service struct
+// Service provides the application's private key functionality
 type Service struct {
 	logger  *zap.SugaredLogger
 	output  *output.Service

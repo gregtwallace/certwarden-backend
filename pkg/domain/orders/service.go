@@ -64,7 +64,7 @@ type Storage interface {
 	PutCertUpdatedAt(certId int, updatedAt time.Time) (err error)
 }
 
-// service struct
+// Service provides the application's ACME order functionality
 type Service struct {
 	shutdownContext   context.Context
 	logger            *zap.SugaredLogger

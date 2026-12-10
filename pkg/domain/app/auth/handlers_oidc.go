@@ -10,13 +10,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
 	"golang.org/x/oauth2"
 )
 
-// OIDCLogin checks for a state parameter. If state is found, the client is redirected to the OIDCLoginFinalize
+// OIDCGetLogin checks for a state parameter. If state is found, the client is redirected to the OIDCLoginFinalize
 // handler. If there is no state parameter, the rest of this handler runs directing the client to the OIDC
 // login page of the Idp. If OIDC is not configured it returns an error.
 func (service *Service) OIDCGetLogin(w http.ResponseWriter, r *http.Request) *output.JsonError {
@@ -193,15 +194,7 @@ func (service *Service) OIDCGetCallback(w http.ResponseWriter, r *http.Request) 
 	if hasScope {
 		responseScopes := strings.Split(responseScopeString, " ")
 		for _, requiredScope := range oidcRequiredScopes {
-			found := false
-			for _, responseScope := range responseScopes {
-				if requiredScope == responseScope {
-					found = true
-					break
-				}
-			}
-
-			if !found {
+			if !slices.Contains(responseScopes, requiredScope) {
 				service.logger.Infof("client %s: oidc user '%s' required scope '%s' was not granted", r.RemoteAddr, oidcStateObj.oidcIDToken.Subject, requiredScope)
 				// redirect to frontend to try again
 				http.Redirect(w, r, oidcUnauthorizedErrorURL(oidcStateObj.callerRedirectUrl).String(), http.StatusFound)

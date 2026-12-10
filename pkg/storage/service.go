@@ -77,7 +77,7 @@ func OpenStorage(app App) (*Storage, error) {
 	return store, nil
 }
 
-// Close() closes the storage database
+// Close closes the storage database
 func (store *Storage) Close() error {
 	err := store.db.Close()
 	if err != nil {

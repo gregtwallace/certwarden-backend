@@ -127,31 +127,30 @@ func (acct *Account) detailedResponse(service *Service) (accountDetailedResponse
 	}, nil
 }
 
-// AcmeAccountKey() provides a method to create an ACME AccountKey
-// for the Account
-func (account *Account) AcmeAccountKey() (acmeAcctKey acme.AccountKey, err error) {
+// AcmeAccountKey returns the AccountKey representing an ACME account
+func (acct *Account) AcmeAccountKey() (acmeAcctKey acme.AccountKey, err error) {
 	// get crypto key from the account's key
-	acmeAcctKey.Key, err = account.AccountKey.CryptoPrivateKey()
+	acmeAcctKey.Key, err = acct.AccountKey.CryptoPrivateKey()
 	if err != nil {
 		return acme.AccountKey{}, err
 	}
 
 	// set Kid from account
-	acmeAcctKey.Kid = account.Kid
+	acmeAcctKey.Kid = acct.Kid
 
 	return acmeAcctKey, nil
 }
 
 // newAccountPayload() generates the payload for ACME to post to the
 // new-account endpoint
-func (account *Account) newAccountPayload(eabKid, eabHmacKey string, overrideEmail *string) acme.NewAccountPayload {
-	email := account.Email
+func (acct *Account) newAccountPayload(eabKid, eabHmacKey string, overrideEmail *string) acme.NewAccountPayload {
+	email := acct.Email
 	if overrideEmail != nil {
 		email = *overrideEmail
 	}
 
 	return acme.NewAccountPayload{
-		TosAgreed:                     account.AcceptedTos,
+		TosAgreed:                     acct.AcceptedTos,
 		Contact:                       emailToContact(email),
 		ExternalAccountBindingKid:     eabKid,
 		ExternalAccountBindingHmacKey: eabHmacKey,

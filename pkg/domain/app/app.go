@@ -79,6 +79,7 @@ type Application struct {
 }
 
 // return various app parts which are used as needed by services
+
 func (app *Application) GetAppVersion() string {
 	return appVersion
 }
@@ -117,7 +118,7 @@ func (app *Application) GetLogger() *zap.SugaredLogger {
 	return app.logger.SugaredLogger
 }
 
-// is the server running https or not?
+// IsHttps returns true if the server is running HTTPS
 func (app *Application) IsHttps() bool {
 	return app.httpsCert != nil
 }
@@ -149,6 +150,7 @@ func (app *Application) GetChallengesService() *challenges.Service {
 }
 
 // hacky workaround for storage since can't just combine into one interface
+
 func (app *Application) GetAuthStorage() auth.Storage {
 	return app.storage
 }
@@ -194,6 +196,7 @@ func (app *Application) GetCertificatesService() *certificates.Service {
 }
 
 // shutdown related
+
 func (app *Application) GetShutdownContext() context.Context {
 	return app.shutdownContext
 }

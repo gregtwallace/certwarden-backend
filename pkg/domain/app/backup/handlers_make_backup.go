@@ -12,7 +12,7 @@ type backupFileMakeResponse struct {
 	BackupFile backupFileDetails `json:"backup_file"`
 }
 
-// makeDiskBackupNowHandler creates a new backup of the application in the backup
+// MakeDiskBackupNowHandler creates a new backup of the application in the backup
 // folder location; it does not send the backup to the client
 func (service *Service) MakeDiskBackupNowHandler(w http.ResponseWriter, r *http.Request) *output.JsonError {
 	backupFileDetails, err := service.CreateBackupOnDisk()

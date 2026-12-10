@@ -17,9 +17,10 @@ func loggableRequestURI(r *http.Request) string {
 	uri := r.RequestURI
 
 	// special handling if download URI
-	if strings.HasPrefix(uri, apiKeyDownloadUrlPath) {
+	afterCut, hasDownloadPrefix := strings.CutPrefix(uri, apiKeyDownloadUrlPath)
+	if hasDownloadPrefix {
 		// remove download prefix
-		uri = strings.TrimPrefix(uri, apiKeyDownloadUrlPath)
+		uri = afterCut
 
 		// split on /
 		redactedURIPieces := strings.SplitN(uri, "/", 4)

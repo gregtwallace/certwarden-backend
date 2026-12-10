@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Configuration options
+// Config contains the dns-01 acme-dns provider configuration options
 type Config struct {
 	HostAddress string            `yaml:"acme_dns_address" json:"acme_dns_address"`
 	Resources   []acmeDnsResource `yaml:"resources" json:"resources"`

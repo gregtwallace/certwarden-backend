@@ -35,7 +35,7 @@ func (service *Service) AcmeService(id int) (*acme.Service, error) {
 	return acmeService, nil
 }
 
-// serverSummaryResponse contains abbreviated details about an ACME server
+// ServerSummaryResponse contains abbreviated details about an ACME server
 type ServerSummaryResponse struct {
 	// static
 	ID           int    `json:"id"`

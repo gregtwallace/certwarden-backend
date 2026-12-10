@@ -29,7 +29,8 @@ type Storage interface {
 	PutCertLastAccess(certId int, lastAccess time.Time) (err error)
 }
 
-// Keys service struct
+// Service provides the application's download functionality (allowing clients
+// to download certificates and keys)
 type Service struct {
 	logger  *zap.SugaredLogger
 	output  *output.Service

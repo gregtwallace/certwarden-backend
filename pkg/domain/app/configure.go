@@ -298,9 +298,9 @@ func (app *Application) setDefaultConfigValues() {
 		app.config.Updater.AutoCheck = new(bool)
 		*app.config.Updater.AutoCheck = true
 	}
-	if app.config.Updater.Channel == nil {
-		app.config.Updater.Channel = new(updater.Channel)
-		*app.config.Updater.Channel = updater.ChannelBeta
+	if app.config.Updater.ReleaseChannel == nil {
+		app.config.Updater.ReleaseChannel = new(updater.ReleaseChannel)
+		*app.config.Updater.ReleaseChannel = updater.ChannelBeta
 	}
 
 	// challenge provider
@@ -309,10 +309,9 @@ func (app *Application) setDefaultConfigValues() {
 		*http01Port = 4060
 
 		app.config.Challenges.ProviderConfigs.Http01InternalConfigs = []providers.ConfigManagerHttp01Internal{{
-			InternalConfig: providers.InternalConfig{
-				Domains:                  []string{"*"},
-				PostProvisionWaitSeconds: 5,
-			},
+			Domains:                  []string{"*"},
+			PostProvisionWaitSeconds: 5,
+
 			Config: &http01internal.Config{
 				Port: http01Port,
 			},

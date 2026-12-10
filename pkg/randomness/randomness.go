@@ -62,7 +62,7 @@ func generateSecureRandomInt(maxVal int) (int, error) {
 func generateSecureRandomString(charSet string, length int) (string, error) {
 	key := make([]byte, length)
 
-	for i := 0; i < length; i++ {
+	for i := range length {
 		num, err := generateSecureRandomInt(len(charSet))
 		if err != nil {
 			return "", err

@@ -9,38 +9,38 @@ import (
 // Meta
 
 // TermsOfServiceURLCached returns the URL for where the ToS are located
-func (s *Service) TermsOfServiceURLCached() string {
-	return s.dir.TermsOfServiceURLCached()
+func (service *Service) TermsOfServiceURLCached() string {
+	return service.dir.TermsOfServiceURLCached()
 }
 
-// RequiresEAB returns if the acme server requires External Account Binding
-func (s *Service) RequiresEABCached() bool {
-	return s.dir.RequiresEABCached()
+// RequiresEABCached returns if the acme server requires External Account Binding
+func (service *Service) RequiresEABCached() bool {
+	return service.dir.RequiresEABCached()
 }
 
 // Raw
 
 // RawDirectoryCached returns the ACME Service's raw directory
-func (s *Service) RawDirectoryCached() json.RawMessage {
-	return s.dir.RawResponseCached()
+func (service *Service) RawDirectoryCached() json.RawMessage {
+	return service.dir.RawResponseCached()
 }
 
 // Extensions
 
-// PublishedProfiles returns the map of available profiles for the ACME service, or nil if
+// PublishedProfilesCached returns the map of available profiles for the ACME service, or nil if
 // the profiles extension is not implemented (per the directory's meta response)
-func (s *Service) PublishedProfilesCached() map[string]string {
-	return s.dir.ProfilesCached()
+func (service *Service) PublishedProfilesCached() map[string]string {
+	return service.dir.ProfilesCached()
 }
 
-// ProfileIsPublished retursn true if the specified profileName exists in the ACME
+// ProfileIsPublishedCached returns true if the specified profileName exists in the ACME
 // service's directory's meta profile map. If the profile does not exist (including if there
 // is no profile map at all), false is returned.
-func (s *Service) ProfileIsPublishedCached(profileName string) bool {
-	return s.dir.ProfileIsPublishedCached(profileName)
+func (service *Service) ProfileIsPublishedCached(profileName string) bool {
+	return service.dir.ProfileIsPublishedCached(profileName)
 }
 
 // SupportsARIExtensionCached returns true if the ACME Service supports ARI (ACME Renewal Info) extension
-func (s *Service) SupportsARIExtensionCached() bool {
-	return s.dir.SupportsRenewalInfoCached()
+func (service *Service) SupportsARIExtensionCached() bool {
+	return service.dir.SupportsRenewalInfoCached()
 }

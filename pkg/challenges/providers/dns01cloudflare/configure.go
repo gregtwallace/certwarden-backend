@@ -16,7 +16,7 @@ var (
 // timeout for api calls
 const apiCallTimeout = 10 * time.Second
 
-// Configuration options for an instance of Cloudflare provider
+// Config is used to configure the Cloudflare provider
 type Config struct {
 	// Account
 	Account *struct {

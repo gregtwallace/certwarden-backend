@@ -56,7 +56,7 @@ func (dm *DirectoryMgr) RevokeCertURL(ctx context.Context) string {
 	return dm.directoryObj.RevokeCert
 }
 
-// RevokeCertURL returns the URL for the revokeCert endpoint
+// KeyChangeURL returns the URL for the keyChange endpoint
 func (dm *DirectoryMgr) KeyChangeURL(ctx context.Context) string {
 	dm.updateDirectory(ctx)
 

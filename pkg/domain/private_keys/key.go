@@ -23,7 +23,7 @@ type Key struct {
 	UpdatedAt      time.Time
 }
 
-// keySummaryResponse is a JSON response containing only
+// KeySummaryResponse is a JSON response containing only
 // fields desired for the summary
 type KeySummaryResponse struct {
 	ID             int                  `json:"id"`
@@ -91,8 +91,7 @@ func (key *Key) Modtime() time.Time {
 
 // end Output Methods
 
-// CryptoPrivateKey() provides a crypto.PrivateKey for the Key
-// for the Account
+// CryptoPrivateKey returns the crypto.PrivateKey from the key's PEM data
 func (key *Key) CryptoPrivateKey() (cryptoKey crypto.PrivateKey, err error) {
 	return (key_crypto.PemStringToKey(key.Pem, key.Algorithm))
 }

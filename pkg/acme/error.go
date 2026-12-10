@@ -6,16 +6,17 @@ import (
 	"strings"
 )
 
-// ACME error
+// Error is a Problem Detail as defined in RFC 7807, and SHOULD be used by ACME to return error
+// responses. (See RFC 8555 section 6.7)
 type Error struct {
-	Status int    `json:"status"`
 	Type   string `json:"type"`
+	Status int    `json:"status"`
 	Detail string `json:"detail"`
 }
 
-// Error() implements the error interface
+// Error implements the error interface for Problem Detail
 func (e *Error) Error() string {
-	return fmt.Sprintf("status: %d; type: %s; detail: %s", e.Status, e.Type, e.Detail)
+	return fmt.Sprintf("type: %s; status: %d; detail: %s", e.Type, e.Status, e.Detail)
 }
 
 // unmarshalErrorResponse attempts to unmarshal into the error response object. If

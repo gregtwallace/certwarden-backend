@@ -35,7 +35,7 @@ func (cext CertExtension) String() string {
 //	}
 func (cext *CertExtension) UnmarshalJSON(b []byte) error {
 	// generic unmarshal
-	m := map[string]interface{}{}
+	m := map[string]any{}
 	err := json.Unmarshal(b, &m)
 	if err != nil {
 		return err

@@ -3,6 +3,7 @@ package pagination_sort
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -20,6 +21,7 @@ type Query struct {
 
 // funcs to access Query members. These allow access to data but prevent changing
 // it outside of this pkg.
+
 func (q Query) Limit() int {
 	// for default value, return -1 which will query ALL results
 	if q.limit == 0 {
@@ -142,15 +144,7 @@ func sort(v url.Values) sorting {
 	direction := strings.ToLower(sortSplit[1])
 
 	// validate field name is in acceptable list
-	found := false
-	for i := range validFieldNames {
-		// if found
-		if field == validFieldNames[i] {
-			found = true
-			break
-		}
-	}
-	if !found {
+	if !slices.Contains(validFieldNames, field) {
 		return sorting{}
 	}
 

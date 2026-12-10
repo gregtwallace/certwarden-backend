@@ -6,6 +6,7 @@ import (
 	"crypto/rsa"
 	"crypto/sha256"
 	"errors"
+	"fmt"
 )
 
 // jsonWebKey is the JWK in the ACME protectedHeader. Members MUST be in lexicographical
@@ -38,12 +39,22 @@ func (accountKey *AccountKey) jwk() (jwk *jsonWebKey, err error) {
 
 	case *ecdsa.PrivateKey:
 		jwk.KeyType = "EC"
-
 		jwk.CurveName = privateKey.Curve.Params().Name
 
-		keyBitSize := privateKey.Curve.Params().BitSize
-		jwk.CurvePointX = encodeBigInt(privateKey.X, keyBitSize)
-		jwk.CurvePointY = encodeBigInt(privateKey.Y, keyBitSize)
+		// Bytes(): 0x04 || X || Y
+		pubBytes, err := privateKey.PublicKey.Bytes()
+		if err != nil {
+			return nil, err
+		}
+
+		// octet length (essentially divide by 8 and round up)
+		coordLen := (privateKey.Curve.Params().BitSize + 7) >> 3
+		if len(pubBytes) != 1+2*coordLen || pubBytes[0] != 0x04 {
+			return nil, fmt.Errorf("unexpected pub key len: %d", len(pubBytes))
+		}
+
+		jwk.CurvePointX = encodeString(pubBytes[1 : 1+coordLen])
+		jwk.CurvePointY = encodeString(pubBytes[1+coordLen:])
 
 		return jwk, nil
 

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// UpdateOrderAcme updates the specified order ID with acme.Order response data
+// PutOrderACME updates the order with with the specified data
 func (store *Storage) PutOrderACME(payload *orders.UpdateAcmeOrderPayload) error {
 	ctx, cancel := context.WithTimeout(store.shutdownContext, store.timeout)
 	defer cancel()
@@ -165,7 +165,7 @@ func (store *Storage) PutOrderStatusInvalid(orderId int, updatedAt time.Time) er
 	return nil
 }
 
-// UpdateFinalizedKey updates the specified order ID with key id
+// PutOrderFinalizedKey updates the specified order ID with key id
 func (store *Storage) PutOrderFinalizedKey(orderId, keyId int, updatedAt time.Time) error {
 	ctx, cancel := context.WithTimeout(store.shutdownContext, store.timeout)
 	defer cancel()

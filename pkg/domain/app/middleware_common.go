@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"strings"
 )
 
 // middlewareApplyHSTS applies the HTTP Strict Transport Security (HSTS) header.
@@ -30,12 +31,13 @@ func middlewareApplyBrowserSecurityHeaders(next http.Handler) http.Handler {
 			"frame-ancestors 'none'",
 		}
 
-		csp := ""
+		var csp strings.Builder
 		for _, s := range contentSecurityPolicy {
-			csp += s + "; "
+			csp.WriteString(s)
+			csp.WriteString("; ")
 		}
 
-		w.Header().Set("Content-Security-Policy", csp)
+		w.Header().Set("Content-Security-Policy", csp.String())
 
 		// 2) header: X-Content-Type-Options - no MIME type sniffing
 		w.Header().Set("X-Content-Type-Options", "nosniff")

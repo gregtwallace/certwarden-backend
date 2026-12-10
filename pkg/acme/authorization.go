@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// ACME authorization response
+// Authorization is an ACME Authorization Object as defined in RFC 8555 section 7.1.4
 type Authorization struct {
 	Identifier Identifier  `json:"identifier"` // see orders
 	Status     string      `json:"status"`

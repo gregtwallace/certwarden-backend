@@ -83,6 +83,11 @@ func (store Storage) GetAllKeys(q pagination_sort.Query) (allKeys []*private_key
 		allKeys = append(allKeys, convertedKey)
 	}
 
+	// final check for errors from iterating over rows
+	if rows.Err() != nil {
+		return nil, 0, err
+	}
+
 	return allKeys, totalRowCount, nil
 }
 
@@ -205,6 +210,11 @@ func (store *Storage) GetAvailableKeys() (availableKeys []*private_keys.Key, err
 		oneKeyExt := oneKeyDb.toKey()
 
 		availableKeys = append(availableKeys, oneKeyExt)
+	}
+
+	// final check for errors from iterating over rows
+	if rows.Err() != nil {
+		return nil, err
 	}
 
 	return availableKeys, nil

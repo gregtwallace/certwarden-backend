@@ -17,7 +17,7 @@ var (
 	errMismatchAlgorithm = errors.New("algorithm and pem mismatch")
 )
 
-// ValidateKeyPem sanitizes a pem string and then returns the sanitized pem string
+// ValidateAndStandardizeKeyPem sanitizes a pem string and then returns the sanitized pem string
 // and algorithm. An error is returned if there is an issue with the pem provided.
 // This function is used to verify keys before saving to storage. It ensures the same
 // key is always formatted in the exact same manner to prevent adding duplicate keys

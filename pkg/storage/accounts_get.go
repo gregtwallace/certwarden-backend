@@ -124,6 +124,11 @@ func (store *Storage) GetAllAcmeAccounts(q pagination_sort.Query) (accounts []*a
 		allAccounts = append(allAccounts, oneAccount.toAccount())
 	}
 
+	// final check for errors from iterating over rows
+	if rows.Err() != nil {
+		return nil, 0, err
+	}
+
 	return allAccounts, totalRows, nil
 }
 

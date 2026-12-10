@@ -22,7 +22,7 @@ type NewOrderPayload struct {
 	Replaces *string `json:"replaces,omitempty"`
 }
 
-// LE response with order information
+// Order is an ACME Order Object as defined in RFC 8555 section 7.1.3
 type Order struct {
 	Status         string          `json:"status"`
 	Expires        *time.Time      `json:"expires"`
