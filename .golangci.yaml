@@ -26,6 +26,7 @@ linters:
     # - goconst #TODO: enable
     - gocritic
     - govet
+    - ineffassign
     # TODO: review additional linters (after writing more tests)
 
 
@@ -98,6 +99,9 @@ linters:
             - (go.uber.org/zap.SugaredLogger).DPanicf
             - (go.uber.org/zap.SugaredLogger).Panicf
             - (go.uber.org/zap.SugaredLogger).Fatalf
+
+    ineffassign:
+      check-escaping-errors: true
 
   exclusions:
     rules:
