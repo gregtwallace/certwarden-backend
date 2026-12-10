@@ -25,6 +25,7 @@ linters:
     # - gocognit #TODO: enable
     # - goconst #TODO: enable
     - gocritic
+    - govet
     # TODO: review additional linters (after writing more tests)
 
 
@@ -82,6 +83,21 @@ linters:
 
     gocritic:
       enable-all: true
+    
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+      settings:
+        printf:
+          funcs:
+            - (go.uber.org/zap.SugaredLogger).Debugf
+            - (go.uber.org/zap.SugaredLogger).Infof
+            - (go.uber.org/zap.SugaredLogger).Warnf
+            - (go.uber.org/zap.SugaredLogger).Errorf
+            - (go.uber.org/zap.SugaredLogger).DPanicf
+            - (go.uber.org/zap.SugaredLogger).Panicf
+            - (go.uber.org/zap.SugaredLogger).Fatalf
 
   exclusions:
     rules:
@@ -90,3 +106,8 @@ linters:
         linters:
           - gochecknoglobals
           # - gocognit
+
+      # Allow `err` to be shadowed
+      - linters:
+          - govet
+        text: 'shadow: declaration of "err" shadows declaration'
