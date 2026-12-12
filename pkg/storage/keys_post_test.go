@@ -24,7 +24,7 @@ func TestPostNewKey(t *testing.T) {
 			private_keys.NewPayload{
 				Name:           new("new_key_xyz"),
 				Description:    new(""),
-				AlgorithmValue: new((string)(keycrypto.AlgorithmECDSAp256)),
+				AlgorithmValue: new(string(keycrypto.AlgorithmECDSAp256)),
 				PemContent:     new("-- new pem xyz --"),
 				ApiKey:         "apikeyxyz",
 				ApiKeyDisabled: new(true),
@@ -68,7 +68,7 @@ func TestPostNewKey(t *testing.T) {
 			private_keys.NewPayload{
 				Name:           new("le_staging"),
 				Description:    new(""),
-				AlgorithmValue: new((string)(keycrypto.AlgorithmRSA2048)),
+				AlgorithmValue: new(string(keycrypto.AlgorithmRSA2048)),
 				PemContent:     new("-- new pem dupe --"),
 				ApiKey:         "irrelevant",
 				ApiKeyDisabled: new(false),
@@ -85,7 +85,7 @@ func TestPostNewKey(t *testing.T) {
 		{ // incomplete payload
 			private_keys.NewPayload{
 				Name:           new("its_a_new_key_inco"),
-				AlgorithmValue: new((string)(keycrypto.AlgorithmRSA2048)),
+				AlgorithmValue: new(string(keycrypto.AlgorithmRSA2048)),
 				PemContent:     new("-- new pem again --"),
 				ApiKey:         "irrelevant2",
 				ApiKeyDisabled: new(false),

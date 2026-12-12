@@ -26,13 +26,13 @@ type Key struct {
 // KeySummaryResponse is a JSON response containing only
 // fields desired for the summary
 type KeySummaryResponse struct {
-	ID             int                 `json:"id"`
-	Name           string              `json:"name"`
-	Description    string              `json:"description"`
-	Algorithm      keycrypto.Algorithm `json:"algorithm"`
-	ApiKeyDisabled bool                `json:"api_key_disabled"`
-	ApiKeyViaUrl   bool                `json:"api_key_via_url"`
-	LastAccess     *int64              `json:"last_access"`
+	ID             int                     `json:"id"`
+	Name           string                  `json:"name"`
+	Description    string                  `json:"description"`
+	Algorithm      keycrypto.AlgorithmInfo `json:"algorithm"`
+	ApiKeyDisabled bool                    `json:"api_key_disabled"`
+	ApiKeyViaUrl   bool                    `json:"api_key_via_url"`
+	LastAccess     *int64                  `json:"last_access"`
 }
 
 func (key *Key) SummaryResponse() KeySummaryResponse {
@@ -45,7 +45,7 @@ func (key *Key) SummaryResponse() KeySummaryResponse {
 		ID:             key.ID,
 		Name:           key.Name,
 		Description:    key.Description,
-		Algorithm:      key.Algorithm,
+		Algorithm:      key.Algorithm.Info(),
 		ApiKeyDisabled: key.ApiKeyDisabled,
 		ApiKeyViaUrl:   key.ApiKeyViaUrl,
 		LastAccess:     la,

@@ -94,7 +94,7 @@ type accountServerDetailedResponse struct {
 type accountKeyDetailedResponse struct {
 	accountKeySummaryResponse
 
-	Algorithm keycrypto.Algorithm `json:"algorithm"`
+	Algorithm keycrypto.AlgorithmInfo `json:"algorithm"`
 }
 
 func (acct *Account) detailedResponse(service *Service) (accountDetailedResponse, error) {
@@ -120,7 +120,7 @@ func (acct *Account) detailedResponse(service *Service) (accountDetailedResponse
 				ID:   acct.AccountKey.ID,
 				Name: acct.AccountKey.Name,
 			},
-			Algorithm: acct.AccountKey.Algorithm,
+			Algorithm: acct.AccountKey.Algorithm.Info(),
 		},
 		CreatedAt: acct.CreatedAt.Unix(),
 		UpdatedAt: acct.UpdatedAt.Unix(),

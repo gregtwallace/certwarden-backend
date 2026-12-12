@@ -51,9 +51,9 @@ type certificateSummaryResponse struct {
 }
 
 type certificateKeySummaryResponse struct {
-	ID        int                 `json:"id"`
-	Name      string              `json:"name"`
-	Algorithm keycrypto.Algorithm `json:"algorithm"`
+	ID        int                     `json:"id"`
+	Name      string                  `json:"name"`
+	Algorithm keycrypto.AlgorithmInfo `json:"algorithm"`
 }
 
 type certificateAccountSummaryResponse struct {
@@ -81,7 +81,7 @@ func (cert *Certificate) summaryResponse() certificateSummaryResponse {
 		Key: certificateKeySummaryResponse{
 			ID:        cert.Key.ID,
 			Name:      cert.Key.Name,
-			Algorithm: cert.Key.Algorithm,
+			Algorithm: cert.Key.Algorithm.Info(),
 		},
 		Account: certificateAccountSummaryResponse{
 			ID:   cert.Account.ID,

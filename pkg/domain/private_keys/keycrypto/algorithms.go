@@ -72,36 +72,38 @@ var (
 func init() {
 	detailsByAlgorithm = make(map[Algorithm]algorithmDetails, len(knownAlgorithms))
 
-	for _, alg := range knownAlgorithms {
+	for _, detail := range knownAlgorithms {
 		switch {
-		case alg.algorithm == AlgorithmUnknown:
+		case detail.algorithm == AlgorithmUnknown:
 			panic("keycrypto: registry entry uses AlgorithmUnknown")
-		case (alg.rsaBits > 0) == (alg.curve != nil):
-			panic(fmt.Sprintf("keycrypto: %s must set exactly one of rsaBits or curve", alg.algorithm))
+		case (detail.rsaBits > 0) == (detail.curve != nil):
+			panic(fmt.Sprintf("keycrypto: %s must set exactly one of rsaBits or curve", detail.algorithm))
 		}
 
-		_, dupe := detailsByAlgorithm[alg.algorithm]
+		_, dupe := detailsByAlgorithm[detail.algorithm]
 		if dupe {
-			panic(fmt.Sprintf("keycrypto: duplicate algorithm %q", alg.algorithm))
+			panic(fmt.Sprintf("keycrypto: duplicate algorithm %q", detail.algorithm))
 		}
 
-		detailsByAlgorithm[alg.algorithm] = alg
+		detailsByAlgorithm[detail.algorithm] = detail
 	}
 }
 
-// ListOfAlgorithms returns a slice of all supported Algorithms
-func ListOfAlgorithms() []Algorithm {
-	algs := make([]Algorithm, 0, len(knownAlgorithms))
+// AllAlgorithmInfos returns a slice of all supported Algorithm's Infos
+func AllAlgorithmInfos() []AlgorithmInfo {
+	algInfos := make([]AlgorithmInfo, 0, len(knownAlgorithms))
+
 	for i := range knownAlgorithms {
-		algs = append(algs, knownAlgorithms[i].algorithm)
+		algInfos = append(algInfos, knownAlgorithms[i].algorithm.Info())
 	}
-	return algs
+
+	return algInfos
 }
 
 // AlgorithmByUniqueValue returns an Algorithm based on its unique string
 // value, or AlgorithmUnknown if there is no match.
 func AlgorithmByUniqueValue(value string) Algorithm {
-	if d, ok := detailsByAlgorithm[(Algorithm)(value)]; ok {
+	if d, ok := detailsByAlgorithm[Algorithm(value)]; ok {
 		return d.algorithm
 	}
 	return AlgorithmUnknown

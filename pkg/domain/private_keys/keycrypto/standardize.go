@@ -1,10 +1,10 @@
 package keycrypto
 
-// ValidateAndStandardizeKeyPem parses a PEM private key, validates it, and
+// ValidateAndStandardizeKeyPEM parses a PEM private key, validates it, and
 // returns it re-encoded in the package's canonical PEM format along with its
 // Algorithm. An error is returned if the input is not a single, valid,
 // supported key.
-func ValidateAndStandardizeKeyPem(rawKeyPEM string) (string, Algorithm, error) {
+func ValidateAndStandardizeKeyPEM(rawKeyPEM string) (string, Algorithm, error) {
 	key, alg, err := PEMDecode(rawKeyPEM)
 	if err != nil {
 		return "",

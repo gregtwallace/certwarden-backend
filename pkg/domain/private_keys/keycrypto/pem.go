@@ -8,8 +8,8 @@ import (
 	"strings"
 )
 
-// pemEncode returns the private key as PEM encoded PKCS#8
-func pemEncode(key crypto.PrivateKey) (string, error) {
+// pemEncode returns the crypto.Signer as PEM encoded PKCS#8
+func pemEncode(key crypto.Signer) (string, error) {
 	der, err := x509.MarshalPKCS8PrivateKey(key)
 	if err != nil {
 		return "", err
@@ -85,7 +85,7 @@ func pemDecodeSingleBlock(keyPEM string) (*pem.Block, error) {
 	}
 
 	// pem.Decode ignores anything after the first block; we don't want to
-	if len(strings.TrimSpace(string(rest))) != 0 {
+	if strings.TrimSpace(string(rest)) != "" {
 		return nil, fmt.Errorf("%w: unexpected data after PEM block", ErrInvalidPEM)
 	}
 

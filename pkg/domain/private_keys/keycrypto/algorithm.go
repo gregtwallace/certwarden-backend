@@ -2,33 +2,35 @@ package keycrypto
 
 import (
 	"crypto/x509"
-	"encoding/json"
 	"fmt"
 )
 
 // Algorithm is a unique string value for each supported algorithm
 type Algorithm string
 
-// algorithmJSON is the exported JSON shape of an Algorithm.
-type algorithmJSON struct {
+// AlgorithmInfo is the exported JSON shape of an Algorithm for use in
+// the API.
+type AlgorithmInfo struct {
 	UniqueValue string `json:"value"` // Algorithm's unique string value
 	Name        string `json:"name"`
 }
 
-// MarshalJSON implements JSON Marshalling for Algorithm (returning a json struct
-// with the value and name details)
-func (alg Algorithm) MarshalJSON() (data []byte, err error) {
+// Info returns a JSON struct for transmitting details about an Algorithm over
+// the API
+func (alg Algorithm) Info() AlgorithmInfo {
 	// get alg details
-	detail, _ := alg.details()
+	detail, ok := alg.details()
+	if !ok {
+		return AlgorithmInfo{
+			UniqueValue: "",
+			Name:        "unknown",
+		}
+	}
 
-	// put the exportable details into an exportable struct
-	output := algorithmJSON{
+	return AlgorithmInfo{
 		UniqueValue: string(detail.algorithm),
 		Name:        detail.name,
 	}
-
-	// return details marshalled
-	return json.Marshal(output)
 }
 
 // details returns the algorithmDetails for the specified Algorithm;
@@ -41,15 +43,16 @@ func (alg Algorithm) details() (_ algorithmDetails, ok bool) {
 
 // String implements the fmt.Stringer interface
 func (alg Algorithm) String() string {
-	if detail, ok := alg.details(); ok {
-		return string(detail.algorithm)
+	if alg == AlgorithmUnknown {
+		return "unknown"
 	}
 
-	return "unknown"
+	return string(alg)
 }
 
 // CSRSignatureAlgorithm returns the x509.SignatureAlgorithm to use when signing a CSR
-// with a key of this Algorithm (x509.UnknownSignatureAlgorithm if unknown).
+// with a key of this Algorithm. If the Algorithm is invalid or does not support
+// signing a CSR, an error is returned instead.
 func (alg Algorithm) CSRSignatureAlgorithm() (x509.SignatureAlgorithm, error) {
 	detail, ok := alg.details()
 	if !ok {

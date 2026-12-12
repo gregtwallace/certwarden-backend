@@ -105,7 +105,7 @@ type newCertOptions struct {
 
 	CertificateOptions struct {
 		AvailableKeys  []private_keys.KeySummaryResponse `json:"private_keys"`
-		KeyAlgorithms  []keycrypto.Algorithm             `json:"key_algorithms"`
+		KeyAlgorithms  []keycrypto.AlgorithmInfo         `json:"key_algorithms"`
 		UsableAccounts []usableAccount                   `json:"acme_accounts"`
 	} `json:"certificate_options"`
 }
@@ -174,7 +174,7 @@ func (service *Service) GetNewCertOptions(w http.ResponseWriter, r *http.Request
 	response.StatusCode = http.StatusOK
 	response.Message = "ok"
 	response.CertificateOptions.AvailableKeys = outputKeys
-	response.CertificateOptions.KeyAlgorithms = keycrypto.ListOfAlgorithms()
+	response.CertificateOptions.KeyAlgorithms = keycrypto.AllAlgorithmInfos()
 	response.CertificateOptions.UsableAccounts = outputAccounts
 
 	err = service.output.WriteJSON(w, response)

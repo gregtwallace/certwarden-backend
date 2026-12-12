@@ -74,8 +74,8 @@ func (service *Service) PostNewKey(w http.ResponseWriter, r *http.Request) *outp
 		// must initialize to avoid invalid address
 		payload.AlgorithmValue = new(string)
 
-		*payload.PemContent, alg, err = keycrypto.ValidateAndStandardizeKeyPem(*payload.PemContent)
-		*payload.AlgorithmValue = (string)(alg)
+		*payload.PemContent, alg, err = keycrypto.ValidateAndStandardizeKeyPEM(*payload.PemContent)
+		*payload.AlgorithmValue = string(alg)
 		if err != nil {
 			service.logger.Debug(err)
 			return output.ErrorJsonErrValidationFailed(err)

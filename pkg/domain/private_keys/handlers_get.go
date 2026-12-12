@@ -125,7 +125,7 @@ type newKeyOptions struct {
 	output.JsonResponse
 
 	PrivateKeyOptions struct {
-		KeyAlgorithms []keycrypto.Algorithm `json:"key_algorithms"`
+		KeyAlgorithms []keycrypto.AlgorithmInfo `json:"key_algorithms"`
 	} `json:"private_key_options"`
 }
 
@@ -135,7 +135,7 @@ func (service *Service) GetNewKeyOptions(w http.ResponseWriter, r *http.Request)
 	response := &newKeyOptions{}
 	response.StatusCode = http.StatusOK
 	response.Message = "ok"
-	response.PrivateKeyOptions.KeyAlgorithms = keycrypto.ListOfAlgorithms()
+	response.PrivateKeyOptions.KeyAlgorithms = keycrypto.AllAlgorithmInfos()
 
 	// return response to client
 	err := service.output.WriteJSON(w, response)
