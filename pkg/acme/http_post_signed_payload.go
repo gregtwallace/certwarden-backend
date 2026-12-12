@@ -5,6 +5,7 @@ import (
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/hmac"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -134,6 +135,14 @@ func (asm *acmeSignedMessage) setNonceAndSign(nonce string, accountKey AccountKe
 		// combine the buffers and encode
 		asm.Signature = encodeString(append(rPadded, sPadded...))
 
+	case *mldsa.PrivateKey:
+		signature, err := key.Sign(rand.Reader, dataToSign, crypto.Hash(0))
+		if err != nil {
+			return err
+		}
+
+		asm.Signature = encodeString(signature)
+
 	case []byte:
 		// mac signature (for EAB)
 		mac := hmac.New(sha256.New, key)
@@ -190,6 +199,14 @@ func makeAcmeSignedMessage(payload any, nonce, url string, accountKey AccountKey
 			msg.ProtectedHeader.Algorithm = "ES384"
 		default:
 			return nil, errors.New("acme: signature algorithm: unsupported ecdsa curve")
+		}
+
+	case *mldsa.PrivateKey:
+		switch privateKey.PublicKey().Parameters().String() {
+		case "ML-DSA-44":
+			msg.ProtectedHeader.Algorithm = "ML-DSA-44"
+		default:
+			return nil, errors.New("acme: signature algorithm: unsupported ml-dsa parameters")
 		}
 
 	case []byte:

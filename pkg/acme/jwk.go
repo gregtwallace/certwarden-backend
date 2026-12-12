@@ -3,6 +3,7 @@ package acme
 import (
 	"bytes"
 	"crypto/ecdsa"
+	"crypto/mldsa"
 	"crypto/rsa"
 	"crypto/sha256"
 	"errors"
@@ -18,6 +19,8 @@ type jsonWebKey struct {
 	CurveName      string `json:"crv,omitempty"` // EC
 	CurvePointX    string `json:"x,omitempty"`   // EC
 	CurvePointY    string `json:"y,omitempty"`   // EC
+	Algorithm      string `json:"alg,omitempty"` // ML-DSA
+	Pub            string `json:"pub,omitempty"` // ML-DSA
 }
 
 // jwk return a jwk for the AccountKey
@@ -58,6 +61,18 @@ func (accountKey *AccountKey) jwk() (jwk *jsonWebKey, err error) {
 
 		return jwk, nil
 
+	case *mldsa.PrivateKey:
+		if privateKey.PublicKey().Parameters().String() != "ML-DSA-44" {
+			return nil, errors.New("acme: jwk: unsupported ml-dsa parameters")
+		} else {
+			jwk.Algorithm = "ML-DSA-44"
+		}
+
+		jwk.KeyType = "AKP"
+		jwk.Pub = encodeString(privateKey.PublicKey().Bytes())
+
+		return jwk, nil
+
 	default:
 		// break to final error return
 	}
@@ -68,6 +83,7 @@ func (accountKey *AccountKey) jwk() (jwk *jsonWebKey, err error) {
 // jwkThumbprint returns the SHA-256 thumbprint for the JWK. This is calculated
 // as specified in RFC7638, section 3. RFC8555 8.1 requires this for responding
 // to challenges.
+// TODO: Update this as well (check that DNS and HTTP validation both work)
 func (jwk *jsonWebKey) encodedSHA256PublicThumbprint() (thumbprint string, err error) {
 	// rfc 7638 s3.1 - construct json object containing only the required PUBLIC members
 	// of a JWK representing the key and with no whitespace or line breaks before
@@ -88,6 +104,12 @@ func (jwk *jsonWebKey) encodedSHA256PublicThumbprint() (thumbprint string, err e
 		buf.WriteString(jwk.CurvePointX)
 		buf.WriteString(`","y":"`)
 		buf.WriteString(jwk.CurvePointY)
+		buf.WriteString(`"}`)
+	case "AKP":
+		buf.WriteString(`{"alg":"`)
+		buf.WriteString(jwk.Algorithm)
+		buf.WriteString(`","kty":"AKP","pub":"`)
+		buf.WriteString(jwk.Pub)
 		buf.WriteString(`"}`)
 	default:
 		return "", errors.New("acme: jwk thumbprint: unsupported private key type")
