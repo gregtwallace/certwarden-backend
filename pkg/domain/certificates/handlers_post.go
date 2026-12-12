@@ -2,7 +2,7 @@ package certificates
 
 import (
 	"certwarden-backend/pkg/domain/private_keys"
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
+	"certwarden-backend/pkg/domain/private_keys/keycrypto"
 	"certwarden-backend/pkg/output"
 	"certwarden-backend/pkg/randomness"
 	"certwarden-backend/pkg/validation"
@@ -87,7 +87,7 @@ func (service *Service) PostNewCert(w http.ResponseWriter, r *http.Request) *out
 			return output.ErrorJsonErrValidationFailed(ErrKeyNameBad)
 		}
 		// generate new key pem
-		generatedKeyPem, err = key_crypto.AlgorithmByStorageValue(*payload.NewKeyAlgorithmValue).GeneratePrivateKeyPem()
+		generatedKeyPem, err = keycrypto.AlgorithmByUniqueValue(*payload.NewKeyAlgorithmValue).GenerateKeyPEM()
 		if err != nil {
 			service.logger.Debug(err)
 			return output.ErrorJsonErrValidationFailed(err)

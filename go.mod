@@ -286,7 +286,7 @@ replace certwarden-backend/pkg/domain/orders => /pkg/domain/orders
 
 replace certwarden-backend/pkg/domain/private_keys => /pkg/domain/private_keys
 
-replace certwarden-backend/pkg/domain/private_keys/key_crypto => /pkg/domain/private_keys/key_crypto
+replace certwarden-backend/pkg/domain/private_keys/keycrypto => /pkg/domain/private_keys/keycrypto
 
 replace certwarden-backend/pkg/output => /pkg/output
 

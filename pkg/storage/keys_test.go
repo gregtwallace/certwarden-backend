@@ -33,7 +33,7 @@ func compareKey(t *testing.T, key, expectedKey *private_keys.Key) {
 	}
 
 	if key.Algorithm != expectedKey.Algorithm {
-		t.Errorf("key: algorithm expected '%s' but got '%s'", expectedKey.Algorithm.StorageValue(), key.Algorithm.StorageValue())
+		t.Errorf("key: algorithm expected '%s' but got '%s'", expectedKey.Algorithm, key.Algorithm)
 	}
 
 	if key.Pem != expectedKey.Pem {

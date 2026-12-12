@@ -3,7 +3,7 @@ package certificates
 import (
 	"certwarden-backend/pkg/domain/acme_accounts"
 	"certwarden-backend/pkg/domain/private_keys"
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
+	"certwarden-backend/pkg/domain/private_keys/keycrypto"
 	"certwarden-backend/pkg/output"
 	"certwarden-backend/pkg/pagination_sort"
 	"certwarden-backend/pkg/validation"
@@ -105,7 +105,7 @@ type newCertOptions struct {
 
 	CertificateOptions struct {
 		AvailableKeys  []private_keys.KeySummaryResponse `json:"private_keys"`
-		KeyAlgorithms  []key_crypto.Algorithm            `json:"key_algorithms"`
+		KeyAlgorithms  []keycrypto.Algorithm             `json:"key_algorithms"`
 		UsableAccounts []usableAccount                   `json:"acme_accounts"`
 	} `json:"certificate_options"`
 }
@@ -174,7 +174,7 @@ func (service *Service) GetNewCertOptions(w http.ResponseWriter, r *http.Request
 	response.StatusCode = http.StatusOK
 	response.Message = "ok"
 	response.CertificateOptions.AvailableKeys = outputKeys
-	response.CertificateOptions.KeyAlgorithms = key_crypto.ListOfAlgorithms()
+	response.CertificateOptions.KeyAlgorithms = keycrypto.ListOfAlgorithms()
 	response.CertificateOptions.UsableAccounts = outputAccounts
 
 	err = service.output.WriteJSON(w, response)

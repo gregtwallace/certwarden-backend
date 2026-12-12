@@ -3,7 +3,7 @@ package certificates
 import (
 	"certwarden-backend/pkg/domain/acme_accounts"
 	"certwarden-backend/pkg/domain/private_keys"
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
+	"certwarden-backend/pkg/domain/private_keys/keycrypto"
 	"time"
 )
 
@@ -51,9 +51,9 @@ type certificateSummaryResponse struct {
 }
 
 type certificateKeySummaryResponse struct {
-	ID        int                  `json:"id"`
-	Name      string               `json:"name"`
-	Algorithm key_crypto.Algorithm `json:"algorithm"`
+	ID        int                 `json:"id"`
+	Name      string              `json:"name"`
+	Algorithm keycrypto.Algorithm `json:"algorithm"`
 }
 
 type certificateAccountSummaryResponse struct {
