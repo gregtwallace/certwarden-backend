@@ -83,7 +83,6 @@ func (accountKey *AccountKey) jwk() (jwk *jsonWebKey, err error) {
 // jwkThumbprint returns the SHA-256 thumbprint for the JWK. This is calculated
 // as specified in RFC7638, section 3. RFC8555 8.1 requires this for responding
 // to challenges.
-// TODO: Update this as well (check that DNS and HTTP validation both work)
 func (jwk *jsonWebKey) encodedSHA256PublicThumbprint() (thumbprint string, err error) {
 	// rfc 7638 s3.1 - construct json object containing only the required PUBLIC members
 	// of a JWK representing the key and with no whitespace or line breaks before
@@ -97,6 +96,7 @@ func (jwk *jsonWebKey) encodedSHA256PublicThumbprint() (thumbprint string, err e
 		buf.WriteString(`","kty":"RSA","n":"`)
 		buf.WriteString(jwk.Modulus)
 		buf.WriteString(`"}`)
+
 	case "EC":
 		buf.WriteString(`{"crv":"`)
 		buf.WriteString(jwk.CurveName)
@@ -105,12 +105,14 @@ func (jwk *jsonWebKey) encodedSHA256PublicThumbprint() (thumbprint string, err e
 		buf.WriteString(`","y":"`)
 		buf.WriteString(jwk.CurvePointY)
 		buf.WriteString(`"}`)
+
 	case "AKP":
 		buf.WriteString(`{"alg":"`)
 		buf.WriteString(jwk.Algorithm)
 		buf.WriteString(`","kty":"AKP","pub":"`)
 		buf.WriteString(jwk.Pub)
 		buf.WriteString(`"}`)
+
 	default:
 		return "", errors.New("acme: jwk thumbprint: unsupported private key type")
 	}
