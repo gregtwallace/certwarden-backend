@@ -196,6 +196,7 @@ func rsaKeyWithExponent(e int) (*rsa.PrivateKey, error) {
 }
 
 // fixtureFor returns the n-th cached key for a registry entry.
+// nolint:gocritic // its just a test, and it isnt THAT heavy
 func fixtureFor(t *testing.T, d algorithmDetails, n int) crypto.Signer {
 	t.Helper()
 
