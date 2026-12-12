@@ -160,9 +160,10 @@ func rsaKeyWithExponent(e int) (*rsa.PrivateKey, error) {
 	phi := new(big.Int).Mul(new(big.Int).Sub(p, one), new(big.Int).Sub(q, one))
 
 	key := &rsa.PrivateKey{
-		PublicKey: rsa.PublicKey{N: new(big.Int).Mul(p, q), E: e},
-		D:         new(big.Int).ModInverse(bigE, phi),
-		Primes:    []*big.Int{p, q},
+		N:      new(big.Int).Mul(p, q),
+		E:      e,
+		D:      new(big.Int).ModInverse(bigE, phi),
+		Primes: []*big.Int{p, q},
 	}
 	key.Precompute()
 
@@ -269,7 +270,7 @@ func legacyPEM(t *testing.T, key crypto.PrivateKey) string {
 func pemBody(s string) string {
 	var b strings.Builder
 
-	for _, line := range strings.Split(s, "\n") {
+	for line := range strings.SplitSeq(s, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "-----") {
 			continue
@@ -295,15 +296,15 @@ func pemVariants(t *testing.T, canonical string) map[string]string {
 
 	wrap := func(width int) string {
 		var sb strings.Builder
-		sb.WriteString(header + "\n")
+		sb.WriteString(header)
+		sb.WriteString("\n")
 		for i := 0; i < len(body); i += width {
-			end := i + width
-			if end > len(body) {
-				end = len(body)
-			}
-			sb.WriteString(body[i:end] + "\n")
+			end := min(i+width, len(body))
+			sb.WriteString(body[i:end])
+			sb.WriteString("\n")
 		}
-		sb.WriteString(footer + "\n")
+		sb.WriteString(footer)
+		sb.WriteString("\n")
 		return sb.String()
 	}
 

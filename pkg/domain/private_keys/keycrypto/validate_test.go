@@ -117,9 +117,10 @@ func TestValidateRSAKey(t *testing.T) {
 			{
 				name: "modulus does not match the primes",
 				key: &rsa.PrivateKey{
-					PublicKey: rsa.PublicKey{N: new(big.Int).Add(good.N, big.NewInt(2)), E: good.E},
-					D:         good.D,
-					Primes:    good.Primes,
+					N:      new(big.Int).Add(good.N, big.NewInt(2)),
+					E:      good.E,
+					D:      good.D,
+					Primes: good.Primes,
 				},
 			},
 			{
