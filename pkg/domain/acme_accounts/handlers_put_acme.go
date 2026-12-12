@@ -165,7 +165,7 @@ func (service *Service) RolloverKey(w http.ResponseWriter, r *http.Request) *out
 	}
 
 	// get crypto key from the new key
-	newCryptoKey, err := newKey.CryptoPrivateKey()
+	newCryptoKey, err := newKey.CryptoSigner()
 	if err != nil {
 		service.logger.Error(err)
 		return output.ErrorJsonErrInternal(err)

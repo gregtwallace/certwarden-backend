@@ -1,7 +1,7 @@
 package private_keys
 
 import (
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
+	"certwarden-backend/pkg/domain/private_keys/keycrypto"
 	"certwarden-backend/pkg/output"
 	"certwarden-backend/pkg/pagination_sort"
 	"certwarden-backend/pkg/validation"
@@ -125,7 +125,7 @@ type newKeyOptions struct {
 	output.JsonResponse
 
 	PrivateKeyOptions struct {
-		KeyAlgorithms []key_crypto.Algorithm `json:"key_algorithms"`
+		KeyAlgorithms []keycrypto.AlgorithmInfo `json:"key_algorithms"`
 	} `json:"private_key_options"`
 }
 
@@ -135,7 +135,7 @@ func (service *Service) GetNewKeyOptions(w http.ResponseWriter, r *http.Request)
 	response := &newKeyOptions{}
 	response.StatusCode = http.StatusOK
 	response.Message = "ok"
-	response.PrivateKeyOptions.KeyAlgorithms = key_crypto.ListOfAlgorithms()
+	response.PrivateKeyOptions.KeyAlgorithms = keycrypto.AllAlgorithmInfos()
 
 	// return response to client
 	err := service.output.WriteJSON(w, response)

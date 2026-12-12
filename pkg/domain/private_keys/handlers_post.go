@@ -1,7 +1,7 @@
 package private_keys
 
 import (
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
+	"certwarden-backend/pkg/domain/private_keys/keycrypto"
 	"certwarden-backend/pkg/output"
 	"certwarden-backend/pkg/randomness"
 	"encoding/json"
@@ -63,18 +63,19 @@ func (service *Service) PostNewKey(w http.ResponseWriter, r *http.Request) *outp
 	if payload.AlgorithmValue != nil && *payload.AlgorithmValue != "" {
 		// must initialize to avoid invalid address
 		payload.PemContent = new(string)
-		*payload.PemContent, err = key_crypto.AlgorithmByStorageValue(*payload.AlgorithmValue).GeneratePrivateKeyPem()
+		*payload.PemContent, err = keycrypto.AlgorithmByUniqueValue(*payload.AlgorithmValue).GenerateKeyPEM()
 		if err != nil {
 			service.logger.Debug(err)
 			return output.ErrorJsonErrValidationFailed(err)
 		}
 	} else if payload.PemContent != nil && *payload.PemContent != "" {
 		// pem inputted - verify pem and determine algorithm
+		var alg keycrypto.Algorithm
 		// must initialize to avoid invalid address
 		payload.AlgorithmValue = new(string)
-		var alg key_crypto.Algorithm
-		*payload.PemContent, alg, err = key_crypto.ValidateAndStandardizeKeyPem(*payload.PemContent)
-		*payload.AlgorithmValue = alg.StorageValue()
+
+		*payload.PemContent, alg, err = keycrypto.ValidateAndStandardizeKeyPEM(*payload.PemContent)
+		*payload.AlgorithmValue = string(alg)
 		if err != nil {
 			service.logger.Debug(err)
 			return output.ErrorJsonErrValidationFailed(err)
