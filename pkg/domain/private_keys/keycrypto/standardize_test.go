@@ -2,6 +2,7 @@ package keycrypto
 
 import (
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"testing"
 )
 
@@ -19,8 +20,12 @@ func TestValidateAndStandardizeKeyPEM(t *testing.T) {
 			for name, v := range pemVariants(t, pkcs8PEM(t, key)) {
 				inputs["PKCS8/"+name] = v
 			}
-			for name, v := range pemVariants(t, legacyPEM(t, key)) {
-				inputs["legacy/"+name] = v
+			// only if there is a legacy version
+			legacy := legacyPEM(t, key)
+			if legacy != "" {
+				for name, v := range pemVariants(t, legacy) {
+					inputs["legacy/"+name] = v
+				}
 			}
 
 			for name, input := range inputs {
@@ -44,6 +49,10 @@ func TestValidateAndStandardizeKeyPEM(t *testing.T) {
 	t.Run("output is canonical and idempotent", func(t *testing.T) {
 		forEachAlgorithm(t, func(t *testing.T, d algorithmDetails) {
 			input := legacyPEM(t, fixtureFor(t, d, 0))
+			if input == "" {
+				// no legacy, skip test
+				return
+			}
 
 			first, _, err := ValidateAndStandardizeKeyPEM(input)
 			if err != nil {
@@ -69,6 +78,7 @@ func TestValidateAndStandardizeKeyPEM(t *testing.T) {
 		}{
 			{"RSA 2048", rsaFixture(t, 2048, 0), rsaFixture(t, 2048, 1)},
 			{"ECDSA P-256", ecFixture(t, elliptic.P256(), 0), ecFixture(t, elliptic.P256(), 1)},
+			{"ML-DSA-44", mlFixture(t, mldsa.MLDSA44(), 0), mlFixture(t, mldsa.MLDSA44(), 1)},
 		}
 
 		for _, tc := range tests {

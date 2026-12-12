@@ -8,6 +8,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
@@ -87,6 +88,26 @@ func ecFixture(t *testing.T, curve elliptic.Curve, n int) *ecdsa.PrivateKey {
 	k, ok := key.(*ecdsa.PrivateKey)
 	if !ok {
 		panic("key is not *ecdsa.PrivateKey")
+	}
+
+	return k
+}
+
+// mlFixture returns the n-th cached MLDSA key with the given params.
+func mlFixture(t *testing.T, params mldsa.Parameters, n int) *mldsa.PrivateKey {
+	t.Helper()
+
+	key := cachedKey(t, fmt.Sprintf("ml-%s/%d", params.String(), n), func() (crypto.Signer, error) {
+		k, err := mldsa.GenerateKey(params)
+		if err != nil {
+			return nil, err
+		}
+		return k, nil
+	})
+
+	k, ok := key.(*mldsa.PrivateKey)
+	if !ok {
+		panic("key is not *mldsa.PrivateKey")
 	}
 
 	return k
@@ -182,7 +203,11 @@ func fixtureFor(t *testing.T, d algorithmDetails, n int) crypto.Signer {
 		return rsaFixture(t, d.rsaBits, n)
 	}
 
-	return ecFixture(t, d.curve, n)
+	if d.curve != nil {
+		return ecFixture(t, d.curve, n)
+	}
+
+	return mlFixture(t, d.params, n)
 }
 
 // forEachAlgorithm runs fn as a subtest for every registered algorithm. RSA
@@ -260,6 +285,10 @@ func legacyPEM(t *testing.T, key crypto.PrivateKey) string {
 			t.Fatalf("marshal SEC 1: %v", err)
 		}
 		return encodePEM("EC PRIVATE KEY", der)
+
+	case *mldsa.PrivateKey:
+		// there is no legacy case here
+		return ""
 	}
 
 	t.Fatalf("no legacy encoding for %T", key)
@@ -379,6 +408,8 @@ func invalidKeyInputs(t *testing.T) []invalidInput {
 	rsa1024 := rsaFixture(t, 1024, 0)
 	p521 := ecFixture(t, elliptic.P521(), 0)
 	p224 := ecFixture(t, elliptic.P224(), 0)
+	ml65 := mlFixture(t, mldsa.MLDSA65(), 0)
+	ml87 := mlFixture(t, mldsa.MLDSA87(), 0)
 	ed := ed25519Fixture(t)
 	e3 := exponent3Key(t)
 
@@ -438,6 +469,8 @@ func invalidKeyInputs(t *testing.T) []invalidInput {
 		{"ECDSA P-521 SEC 1", legacyPEM(t, p521), ErrUnsupportedAlgorithm},
 		{"ECDSA P-224 PKCS#8", pkcs8PEM(t, p224), ErrUnsupportedAlgorithm},
 		{"Ed25519 PKCS#8", pkcs8PEM(t, ed), ErrUnsupportedAlgorithm},
+		{"ML-DSA-65 PKCS#8", pkcs8PEM(t, ml65), ErrUnsupportedAlgorithm},
+		{"ML-DSA-87 PKCS#8", pkcs8PEM(t, ml87), ErrUnsupportedAlgorithm},
 	}
 }
 

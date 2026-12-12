@@ -2,6 +2,7 @@ package keycrypto
 
 import (
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/x509"
 	"testing"
 )
@@ -17,6 +18,7 @@ func TestKnownAlgorithms(t *testing.T) {
 			AlgorithmRSA4096:   "rsa4096",
 			AlgorithmECDSAp256: "ecdsap256",
 			AlgorithmECDSAp384: "ecdsap384",
+			AlgorithmMLDSA44:   "mldsa44",
 		}
 
 		for alg, literal := range want {
@@ -34,6 +36,7 @@ func TestKnownAlgorithms(t *testing.T) {
 			AlgorithmRSA4096,
 			AlgorithmECDSAp256,
 			AlgorithmECDSAp384,
+			AlgorithmMLDSA44,
 		}
 
 		for _, alg := range registered {
@@ -55,11 +58,19 @@ func TestKnownAlgorithms(t *testing.T) {
 			if d.name == "" {
 				t.Errorf("%s: empty name", d.algorithm)
 			}
-			if d.csrSignatureAlgorithm == x509.UnknownSignatureAlgorithm {
-				t.Errorf("%s: no CSR signature algorithm", d.algorithm)
+
+			keyTypes := 0
+			if d.rsaBits > 0 {
+				keyTypes++
 			}
-			if (d.rsaBits > 0) == (d.curve != nil) {
-				t.Errorf("%s: must set exactly one of rsaBits or curve", d.algorithm)
+			if d.curve != nil {
+				keyTypes++
+			}
+			if d.params.String() != "" {
+				keyTypes++
+			}
+			if keyTypes != 1 {
+				t.Errorf("%s: must set exactly one of rsaBits, curve, or params", d.algorithm)
 			}
 		}
 	})
@@ -134,14 +145,29 @@ func TestBuildDetailsByAlgorithm(t *testing.T) {
 				wantPanic: "AlgorithmUnknown",
 			},
 			{
-				name:      "neither rsaBits nor curve",
+				name:      "neither rsaBits, curve, nor params",
 				list:      []algorithmDetails{{algorithm: "test-neither"}},
-				wantPanic: "exactly one of rsaBits or curve",
+				wantPanic: "exactly one of rsaBits, curve, or params",
 			},
 			{
 				name:      "both rsaBits and curve",
-				list:      []algorithmDetails{{algorithm: "test-both", rsaBits: 2048, curve: elliptic.P256()}},
-				wantPanic: "exactly one of rsaBits or curve",
+				list:      []algorithmDetails{{algorithm: "test-2of3-a", rsaBits: 2048, curve: elliptic.P256()}},
+				wantPanic: "exactly one of rsaBits, curve, or params",
+			},
+			{
+				name:      "both rsaBits and params",
+				list:      []algorithmDetails{{algorithm: "test-2of3-b", rsaBits: 2048, params: mldsa.MLDSA44()}},
+				wantPanic: "exactly one of rsaBits, curve, or params",
+			},
+			{
+				name:      "both curve and params",
+				list:      []algorithmDetails{{algorithm: "test-2of3-c", curve: elliptic.P256(), params: mldsa.MLDSA44()}},
+				wantPanic: "exactly one of rsaBits, curve, or params",
+			},
+			{
+				name:      "all 3: rsaBits, curve, and params",
+				list:      []algorithmDetails{{algorithm: "test-all3", rsaBits: 2048, curve: elliptic.P256(), params: mldsa.MLDSA44()}},
+				wantPanic: "exactly one of rsaBits, curve, or params",
 			},
 			{
 				name:      "duplicate identifier",

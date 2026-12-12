@@ -3,6 +3,7 @@ package keycrypto
 import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rsa"
 	"errors"
 	"math/big"
@@ -56,6 +57,10 @@ func TestIdentifyKey(t *testing.T) {
 
 		// an unsupported ECDSA curve reports "unsupported"
 		_, err = identifyKey(ecFixture(t, elliptic.P521(), 0))
+		requireErrorIs(t, err, ErrUnsupportedAlgorithm)
+
+		// an unsupported ML-DSA param reports "unsupported"
+		_, err = identifyKey(mlFixture(t, mldsa.MLDSA65(), 0))
 		requireErrorIs(t, err, ErrUnsupportedAlgorithm)
 	})
 }
@@ -226,4 +231,51 @@ func TestValidateECDSAKey(t *testing.T) {
 			})
 		}
 	})
+}
+
+func TestValidateMLDSAKey(t *testing.T) {
+	t.Run("supported params", func(t *testing.T) {
+		for _, d := range knownAlgorithms {
+			if d.params.String() == "" {
+				continue
+			}
+
+			t.Run(string(d.algorithm), func(t *testing.T) {
+				got, err := validateMLDSAKey(mlFixture(t, d.params, 0))
+				if err != nil {
+					t.Fatalf("error: %v", err)
+				}
+				if got != d.algorithm {
+					t.Errorf("got %s, want %s", got, d.algorithm)
+				}
+			})
+		}
+	})
+
+	t.Run("unsupported params", func(t *testing.T) {
+		tests := []struct {
+			params mldsa.Parameters
+			name   string
+		}{
+			{mldsa.MLDSA65(), "ML-DSA-65"},
+			{mldsa.MLDSA87(), "ML-DSA-87"},
+		}
+
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				got, err := validateMLDSAKey(mlFixture(t, tc.params, 0))
+
+				requireErrorIs(t, err, ErrUnsupportedAlgorithm)
+				if !strings.Contains(err.Error(), tc.name) {
+					t.Errorf("error %q does not mention the params", err)
+				}
+				if got != AlgorithmUnknown {
+					t.Errorf("algorithm = %q, want AlgorithmUnknown", string(got))
+				}
+			})
+		}
+	})
+
+	// defective keys - ml-dsa structs aren't susceptible to this kind of
+	// manipulation, so dont test
 }

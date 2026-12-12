@@ -3,6 +3,7 @@ package keycrypto
 import (
 	"crypto"
 	"crypto/ecdsa"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"fmt"
@@ -26,6 +27,13 @@ func (alg Algorithm) generateKey() (crypto.Signer, error) {
 
 	case d.curve != nil:
 		key, err := ecdsa.GenerateKey(d.curve, rand.Reader)
+		if err != nil {
+			return nil, fmt.Errorf("keycrypto: generating %q key: %w", alg, err)
+		}
+		return key, nil
+
+	case d.params.String() != "":
+		key, err := mldsa.GenerateKey(d.params)
 		if err != nil {
 			return nil, fmt.Errorf("keycrypto: generating %q key: %w", alg, err)
 		}

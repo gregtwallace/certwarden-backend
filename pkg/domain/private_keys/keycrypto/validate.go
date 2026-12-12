@@ -3,6 +3,7 @@ package keycrypto
 import (
 	"crypto"
 	"crypto/ecdsa"
+	"crypto/mldsa"
 	"crypto/rsa"
 	"fmt"
 )
@@ -17,6 +18,9 @@ func identifyKey(key crypto.PrivateKey) (Algorithm, error) {
 
 	case *ecdsa.PrivateKey:
 		return validateECDSAKey(k)
+
+	case *mldsa.PrivateKey:
+		return validateMLDSAKey(k)
 	}
 
 	// unsupported key.(type)
@@ -67,5 +71,27 @@ func validateECDSAKey(key *ecdsa.PrivateKey) (Algorithm, error) {
 	if _, err := key.ECDH(); err != nil {
 		return AlgorithmUnknown, fmt.Errorf("%w: %w", ErrInvalidKey, err)
 	}
+	return match, nil
+}
+
+// validateMLDSAKey validates an MLDSA key
+func validateMLDSAKey(key *mldsa.PrivateKey) (Algorithm, error) {
+	if key.PublicKey() == nil || key.PublicKey().Parameters().String() == "" {
+		return AlgorithmUnknown, fmt.Errorf("%w: MLDSA key has no parameters", ErrInvalidKey)
+	}
+
+	// compare by parameters String
+	name := key.PublicKey().Parameters().String()
+	var match Algorithm
+	for _, d := range knownAlgorithms {
+		if d.params.String() == name {
+			match = d.algorithm
+			break
+		}
+	}
+	if match == AlgorithmUnknown {
+		return AlgorithmUnknown, fmt.Errorf("%w: MLDSA params %q", ErrUnsupportedAlgorithm, name)
+	}
+
 	return match, nil
 }

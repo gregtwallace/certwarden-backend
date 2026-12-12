@@ -2,6 +2,7 @@ package keycrypto
 
 import (
 	"crypto/ecdsa"
+	"crypto/mldsa"
 	"crypto/rsa"
 	"strings"
 	"testing"
@@ -36,6 +37,14 @@ func TestAlgorithm_generateKey(t *testing.T) {
 				}
 				if got, want := k.Curve.Params().Name, d.curve.Params().Name; got != want {
 					t.Errorf("curve = %s, want %s", got, want)
+				}
+
+			case *mldsa.PrivateKey:
+				if d.params.String() == "" {
+					t.Fatalf("got an MLDSA key for %s", d.algorithm)
+				}
+				if got, want := k.PublicKey().Parameters().String(), d.params.String(); got != want {
+					t.Errorf("params = %s, want %s", got, want)
 				}
 
 			default:

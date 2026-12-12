@@ -2,6 +2,7 @@ package keycrypto
 
 import (
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/x509"
 	"fmt"
 )
@@ -17,6 +18,7 @@ const (
 	AlgorithmRSA4096   Algorithm = "rsa4096"
 	AlgorithmECDSAp256 Algorithm = "ecdsap256"
 	AlgorithmECDSAp384 Algorithm = "ecdsap384"
+	AlgorithmMLDSA44   Algorithm = "mldsa44"
 )
 
 // algorithmDetails contains all of the information about any known Algorithm
@@ -25,8 +27,9 @@ type algorithmDetails struct {
 	name                  string
 	csrSignatureAlgorithm x509.SignatureAlgorithm
 
-	rsaBits int            // set for RSA algorithms
-	curve   elliptic.Curve // set for ECDSA algorithms
+	rsaBits int              // set for RSA algorithms
+	curve   elliptic.Curve   // set for ECDSA algorithms
+	params  mldsa.Parameters // set for ML-DSA algorithms
 }
 
 // knownAlgorithms is the single source of truth for all key Algorithms
@@ -62,6 +65,11 @@ var knownAlgorithms = []algorithmDetails{
 		csrSignatureAlgorithm: x509.ECDSAWithSHA384,
 		curve:                 elliptic.P384(),
 	},
+	{
+		algorithm: AlgorithmMLDSA44,
+		name:      "ML-DSA-44",
+		params:    mldsa.MLDSA44(),
+	},
 }
 
 // detailsByAlgorithm is a map derived from knownAlgorithms
@@ -73,11 +81,24 @@ func buildDetailsByAlgorithm(list []algorithmDetails) map[Algorithm]algorithmDet
 	result := make(map[Algorithm]algorithmDetails, len(list))
 
 	for _, detail := range list {
-		switch {
-		case detail.algorithm == AlgorithmUnknown:
+		if detail.algorithm == AlgorithmUnknown {
 			panic("keycrypto: registry entry uses AlgorithmUnknown")
-		case (detail.rsaBits > 0) == (detail.curve != nil):
-			panic(fmt.Sprintf("keycrypto: %s must set exactly one of rsaBits or curve", detail.algorithm))
+		}
+
+		// ensure exactly 1 key type
+		keyTypes := 0
+		if detail.rsaBits > 0 {
+			keyTypes++
+		}
+		if detail.curve != nil {
+			keyTypes++
+		}
+		if detail.params.String() != "" {
+			keyTypes++
+		}
+
+		if keyTypes != 1 {
+			panic(fmt.Sprintf("keycrypto: %s must set exactly one of rsaBits, curve, or params", detail.algorithm))
 		}
 
 		_, dupe := result[detail.algorithm]
