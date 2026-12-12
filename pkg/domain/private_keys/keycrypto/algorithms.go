@@ -64,13 +64,13 @@ var knownAlgorithms = []algorithmDetails{
 	},
 }
 
-// use init to parse and validate the Algorithm list
-var (
-	detailsByAlgorithm map[Algorithm]algorithmDetails
-)
+// detailsByAlgorithm is a map derived from knownAlgorithms
+var detailsByAlgorithm = buildDetailsByAlgorithm()
 
-func init() {
-	detailsByAlgorithm = make(map[Algorithm]algorithmDetails, len(knownAlgorithms))
+// buildDetailsByAlgorithm builds the lookup map for a list of algorithms. It panics
+// if the list is malformed
+func buildDetailsByAlgorithm() map[Algorithm]algorithmDetails {
+	result := make(map[Algorithm]algorithmDetails, len(knownAlgorithms))
 
 	for _, detail := range knownAlgorithms {
 		switch {
@@ -80,13 +80,15 @@ func init() {
 			panic(fmt.Sprintf("keycrypto: %s must set exactly one of rsaBits or curve", detail.algorithm))
 		}
 
-		_, dupe := detailsByAlgorithm[detail.algorithm]
+		_, dupe := result[detail.algorithm]
 		if dupe {
 			panic(fmt.Sprintf("keycrypto: duplicate algorithm %q", detail.algorithm))
 		}
 
-		detailsByAlgorithm[detail.algorithm] = detail
+		result[detail.algorithm] = detail
 	}
+
+	return result
 }
 
 // AllAlgorithmInfos returns a slice of all supported Algorithm's Infos
