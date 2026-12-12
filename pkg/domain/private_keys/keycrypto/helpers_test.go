@@ -64,7 +64,12 @@ func rsaFixture(t *testing.T, bits, n int) *rsa.PrivateKey {
 		return k, nil
 	})
 
-	return key.(*rsa.PrivateKey)
+	k, ok := key.(*rsa.PrivateKey)
+	if !ok {
+		panic("key is not *rsa.PrivateKey")
+	}
+
+	return k
 }
 
 // ecFixture returns the n-th cached ECDSA key on the given curve.
@@ -79,7 +84,12 @@ func ecFixture(t *testing.T, curve elliptic.Curve, n int) *ecdsa.PrivateKey {
 		return k, nil
 	})
 
-	return key.(*ecdsa.PrivateKey)
+	k, ok := key.(*ecdsa.PrivateKey)
+	if !ok {
+		panic("key is not *ecdsa.PrivateKey")
+	}
+
+	return k
 }
 
 // ed25519Fixture returns a cached Ed25519 key (a valid key of an unsupported type).
@@ -94,7 +104,12 @@ func ed25519Fixture(t *testing.T) ed25519.PrivateKey {
 		return k, nil
 	})
 
-	return key.(ed25519.PrivateKey)
+	k, ok := key.(ed25519.PrivateKey)
+	if !ok {
+		panic("key is not ed25519.PrivateKey")
+	}
+
+	return k
 }
 
 // exponent3Key returns a cached, otherwise valid, 2048-bit RSA key whose public
@@ -106,7 +121,12 @@ func exponent3Key(t *testing.T) *rsa.PrivateKey {
 		return rsaKeyWithExponent(3)
 	})
 
-	return key.(*rsa.PrivateKey)
+	k, ok := key.(*rsa.PrivateKey)
+	if !ok {
+		panic("key is not *rsa.PrivateKey")
+	}
+
+	return k
 }
 
 func rsaKeyWithExponent(e int) (*rsa.PrivateKey, error) {

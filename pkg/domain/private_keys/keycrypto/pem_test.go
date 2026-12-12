@@ -1,6 +1,7 @@
 package keycrypto
 
 import (
+	"bytes"
 	"crypto/elliptic"
 	"crypto/x509"
 	"encoding/pem"
@@ -120,7 +121,7 @@ func TestPemDecodeSingleBlock(t *testing.T) {
 				if block.Type != "PRIVATE KEY" {
 					t.Errorf("Type = %q, want %q", block.Type, "PRIVATE KEY")
 				}
-				if string(block.Bytes) != string(der) {
+				if !bytes.Equal(block.Bytes, der) {
 					t.Errorf("Bytes differ from the encoded DER")
 				}
 			})

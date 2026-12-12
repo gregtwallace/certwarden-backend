@@ -201,11 +201,13 @@ func TestValidateECDSAKey(t *testing.T) {
 			},
 			{
 				name: "private scalar is zero",
-				key:  &ecdsa.PrivateKey{PublicKey: good.PublicKey, D: big.NewInt(0)},
+				//nolint:staticcheck // Deliberately creating something bad
+				key: &ecdsa.PrivateKey{PublicKey: good.PublicKey, D: big.NewInt(0)},
 			},
 			{
 				name: "private scalar equals the group order",
-				key:  &ecdsa.PrivateKey{PublicKey: good.PublicKey, D: new(big.Int).Set(curve.Params().N)},
+				//nolint:staticcheck // Deliberately creating something bad
+				key: &ecdsa.PrivateKey{PublicKey: good.PublicKey, D: new(big.Int).Set(curve.Params().N)},
 			},
 		}
 
