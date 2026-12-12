@@ -12,7 +12,7 @@ import (
 func pemEncode(key crypto.Signer) (string, error) {
 	der, err := x509.MarshalPKCS8PrivateKey(key)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: failed to marshal: %w", ErrInvalidKey, err)
 	}
 
 	block := &pem.Block{

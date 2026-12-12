@@ -7,8 +7,7 @@ package keycrypto
 func ValidateAndStandardizeKeyPEM(rawKeyPEM string) (string, Algorithm, error) {
 	key, alg, err := PEMDecode(rawKeyPEM)
 	if err != nil {
-		return "",
-			AlgorithmUnknown, err
+		return "", AlgorithmUnknown, err
 	}
 
 	standardizedKeyPEM, err := pemEncode(key)

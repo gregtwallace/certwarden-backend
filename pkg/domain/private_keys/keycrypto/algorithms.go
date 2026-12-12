@@ -6,7 +6,7 @@ import (
 	"fmt"
 )
 
-// Unique Algorithm idenfitier definitions - do NOT remove or change any even if
+// Unique Algorithm identifier definitions - do NOT remove or change any even if
 // disabled or deprecated from app as they may still exist in storage; these
 // string values are used to identify key types within storage
 const (
@@ -19,7 +19,7 @@ const (
 	AlgorithmECDSAp384 Algorithm = "ecdsap384"
 )
 
-// algorithmDetail contains all of the information about any known Algorithm
+// algorithmDetails contains all of the information about any known Algorithm
 type algorithmDetails struct {
 	algorithm             Algorithm
 	name                  string
@@ -29,7 +29,7 @@ type algorithmDetails struct {
 	curve   elliptic.Curve // set for ECDSA algorithms
 }
 
-// knownAlgorithms is the single source of truth for all key Algorithm's
+// knownAlgorithms is the single source of truth for all key Algorithms
 // supported by this application
 var knownAlgorithms = []algorithmDetails{
 	{
@@ -65,14 +65,14 @@ var knownAlgorithms = []algorithmDetails{
 }
 
 // detailsByAlgorithm is a map derived from knownAlgorithms
-var detailsByAlgorithm = buildDetailsByAlgorithm()
+var detailsByAlgorithm = buildDetailsByAlgorithm(knownAlgorithms)
 
 // buildDetailsByAlgorithm builds the lookup map for a list of algorithms. It panics
 // if the list is malformed
-func buildDetailsByAlgorithm() map[Algorithm]algorithmDetails {
-	result := make(map[Algorithm]algorithmDetails, len(knownAlgorithms))
+func buildDetailsByAlgorithm(list []algorithmDetails) map[Algorithm]algorithmDetails {
+	result := make(map[Algorithm]algorithmDetails, len(list))
 
-	for _, detail := range knownAlgorithms {
+	for _, detail := range list {
 		switch {
 		case detail.algorithm == AlgorithmUnknown:
 			panic("keycrypto: registry entry uses AlgorithmUnknown")
@@ -91,7 +91,7 @@ func buildDetailsByAlgorithm() map[Algorithm]algorithmDetails {
 	return result
 }
 
-// AllAlgorithmInfos returns a slice of all supported Algorithm's Infos
+// AllAlgorithmInfos returns a slice of all supported Algorithms Infos
 func AllAlgorithmInfos() []AlgorithmInfo {
 	algInfos := make([]AlgorithmInfo, 0, len(knownAlgorithms))
 

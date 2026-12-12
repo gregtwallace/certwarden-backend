@@ -32,7 +32,7 @@ func (alg Algorithm) generateKey() (crypto.Signer, error) {
 		return key, nil
 	}
 
-	// should be unreachable due to init
+	// should be unreachable due to buildDetailsByAlgorithm validation
 	return nil, fmt.Errorf("%w: %s", ErrUnsupportedAlgorithm, alg)
 }
 

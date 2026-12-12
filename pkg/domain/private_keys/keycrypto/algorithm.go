@@ -56,7 +56,7 @@ func (alg Algorithm) String() string {
 func (alg Algorithm) CSRSignatureAlgorithm() (x509.SignatureAlgorithm, error) {
 	detail, ok := alg.details()
 	if !ok {
-		return x509.UnknownSignatureAlgorithm, ErrUnsupportedAlgorithm
+		return x509.UnknownSignatureAlgorithm, fmt.Errorf("%w: %s", ErrUnsupportedAlgorithm, alg)
 	}
 
 	// algorithm doesn't support signing CSR
