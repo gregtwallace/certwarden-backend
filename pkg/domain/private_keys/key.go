@@ -1,7 +1,7 @@
 package private_keys
 
 import (
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
+	"certwarden-backend/pkg/domain/private_keys/keycrypto"
 	"crypto"
 	"fmt"
 	"time"
@@ -12,7 +12,7 @@ type Key struct {
 	ID             int
 	Name           string
 	Description    string
-	Algorithm      key_crypto.Algorithm
+	Algorithm      keycrypto.Algorithm
 	Pem            string
 	ApiKey         string
 	ApiKeyNew      string
@@ -26,13 +26,13 @@ type Key struct {
 // KeySummaryResponse is a JSON response containing only
 // fields desired for the summary
 type KeySummaryResponse struct {
-	ID             int                  `json:"id"`
-	Name           string               `json:"name"`
-	Description    string               `json:"description"`
-	Algorithm      key_crypto.Algorithm `json:"algorithm"`
-	ApiKeyDisabled bool                 `json:"api_key_disabled"`
-	ApiKeyViaUrl   bool                 `json:"api_key_via_url"`
-	LastAccess     *int64               `json:"last_access"`
+	ID             int                     `json:"id"`
+	Name           string                  `json:"name"`
+	Description    string                  `json:"description"`
+	Algorithm      keycrypto.AlgorithmInfo `json:"algorithm"`
+	ApiKeyDisabled bool                    `json:"api_key_disabled"`
+	ApiKeyViaUrl   bool                    `json:"api_key_via_url"`
+	LastAccess     *int64                  `json:"last_access"`
 }
 
 func (key *Key) SummaryResponse() KeySummaryResponse {
@@ -45,7 +45,7 @@ func (key *Key) SummaryResponse() KeySummaryResponse {
 		ID:             key.ID,
 		Name:           key.Name,
 		Description:    key.Description,
-		Algorithm:      key.Algorithm,
+		Algorithm:      key.Algorithm.Info(),
 		ApiKeyDisabled: key.ApiKeyDisabled,
 		ApiKeyViaUrl:   key.ApiKeyViaUrl,
 		LastAccess:     la,
@@ -91,7 +91,9 @@ func (key *Key) Modtime() time.Time {
 
 // end Output Methods
 
-// CryptoPrivateKey returns the crypto.PrivateKey from the key's PEM data
-func (key *Key) CryptoPrivateKey() (cryptoKey crypto.PrivateKey, err error) {
-	return (key_crypto.PemStringToKey(key.Pem, key.Algorithm))
+// CryptoSigner returns the crypto.Signer from the key's PEM data
+func (key *Key) CryptoSigner() (crypto.Signer, error) {
+	cryptKey, _, err := keycrypto.PEMDecode(key.Pem)
+
+	return cryptKey, err
 }

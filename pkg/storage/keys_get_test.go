@@ -2,7 +2,7 @@ package storage_test
 
 import (
 	"certwarden-backend/pkg/domain/private_keys"
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
+	"certwarden-backend/pkg/domain/private_keys/keycrypto"
 	"certwarden-backend/pkg/helpers_test"
 	"certwarden-backend/pkg/pagination_sort"
 	"database/sql"
@@ -17,7 +17,7 @@ var (
 		ID:          1,
 		Name:        "LE_Staging",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmECDSAp384,
+		Algorithm:   keycrypto.AlgorithmECDSAp384,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-1
 -----END EC PRIVATE KEY-----
@@ -35,7 +35,7 @@ red-1
 		ID:          4,
 		Name:        "LE_Production",
 		Description: "some desc goes here",
-		Algorithm:   key_crypto.AlgorithmECDSAp384,
+		Algorithm:   keycrypto.AlgorithmECDSAp384,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-4
 -----END EC PRIVATE KEY-----
@@ -53,7 +53,7 @@ red-4
 		ID:          31,
 		Name:        "certwarden",
 		Description: "localhost / dev work w/ real cert",
-		Algorithm:   key_crypto.AlgorithmECDSAp256,
+		Algorithm:   keycrypto.AlgorithmECDSAp256,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-31
 -----END EC PRIVATE KEY-----
@@ -71,7 +71,7 @@ red-31
 		ID:          55,
 		Name:        "test008.test.example.com",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmECDSAp256,
+		Algorithm:   keycrypto.AlgorithmECDSAp256,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-55
 -----END EC PRIVATE KEY-----
@@ -89,7 +89,7 @@ red-55
 		ID:          56,
 		Name:        "test008.test.example.com-p",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmECDSAp256,
+		Algorithm:   keycrypto.AlgorithmECDSAp256,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-56
 -----END EC PRIVATE KEY-----
@@ -107,7 +107,7 @@ red-56
 		ID:          57,
 		Name:        "a0.alias.test.example.com",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmECDSAp256,
+		Algorithm:   keycrypto.AlgorithmECDSAp256,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-57
 -----END EC PRIVATE KEY-----
@@ -125,7 +125,7 @@ red-57
 		ID:          58,
 		Name:        "_Buypass_Staging",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmECDSAp256,
+		Algorithm:   keycrypto.AlgorithmECDSAp256,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-58
 -----END EC PRIVATE KEY-----
@@ -143,7 +143,7 @@ red-58
 		ID:          61,
 		Name:        "_Google_Cloud_Staging_Acct",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmECDSAp384,
+		Algorithm:   keycrypto.AlgorithmECDSAp384,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-61
 -----END EC PRIVATE KEY-----
@@ -161,7 +161,7 @@ red-61
 		ID:          62,
 		Name:        "SomeKEy",
 		Description: "some desc",
-		Algorithm:   key_crypto.AlgorithmECDSAp256,
+		Algorithm:   keycrypto.AlgorithmECDSAp256,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-62
 -----END EC PRIVATE KEY-----
@@ -179,7 +179,7 @@ red-62
 		ID:          63,
 		Name:        "_Another_Test_Acct_LE_Staging",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmRSA2048,
+		Algorithm:   keycrypto.AlgorithmRSA2048,
 		Pem: `-----BEGIN RSA PRIVATE KEY-----
 red-63
 -----END RSA PRIVATE KEY-----
@@ -197,7 +197,7 @@ red-63
 		ID:          64,
 		Name:        "_Another_Test_Acct_LE_Staging_Roll",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmECDSAp256,
+		Algorithm:   keycrypto.AlgorithmECDSAp256,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-64
 -----END EC PRIVATE KEY-----
@@ -215,7 +215,7 @@ red-64
 		ID:          65,
 		Name:        "_Google_Cloud_Staging2",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmRSA4096,
+		Algorithm:   keycrypto.AlgorithmRSA4096,
 		Pem: `-----BEGIN RSA PRIVATE KEY-----
 red-65
 -----END RSA PRIVATE KEY-----
@@ -233,7 +233,7 @@ red-65
 		ID:          66,
 		Name:        "_Google_Cloud_Staging2b",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmECDSAp256,
+		Algorithm:   keycrypto.AlgorithmECDSAp256,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-66
 -----END EC PRIVATE KEY-----
@@ -251,7 +251,7 @@ red-66
 		ID:          67,
 		Name:        "_GC3",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmRSA3072,
+		Algorithm:   keycrypto.AlgorithmRSA3072,
 		Pem: `-----BEGIN RSA PRIVATE KEY-----
 red-67
 -----END RSA PRIVATE KEY-----
@@ -269,7 +269,7 @@ red-67
 		ID:          69,
 		Name:        "STAGING_persist--test007.test.example2.com",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmECDSAp256,
+		Algorithm:   keycrypto.AlgorithmECDSAp256,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-69
 -----END EC PRIVATE KEY-----
@@ -287,7 +287,7 @@ red-69
 		ID:          70,
 		Name:        "STAGING_persist--test005.test.example2.com",
 		Description: "",
-		Algorithm:   key_crypto.AlgorithmECDSAp256,
+		Algorithm:   keycrypto.AlgorithmECDSAp256,
 		Pem: `-----BEGIN EC PRIVATE KEY-----
 red-70
 -----END EC PRIVATE KEY-----

@@ -2,7 +2,7 @@ package storage_test
 
 import (
 	"certwarden-backend/pkg/domain/private_keys"
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
+	"certwarden-backend/pkg/domain/private_keys/keycrypto"
 	"certwarden-backend/pkg/helpers_test"
 	"certwarden-backend/pkg/storage"
 	"database/sql"
@@ -56,7 +56,7 @@ func TestPutKeyUpdate(t *testing.T) {
 				ID:          31,
 				Name:        "newNameHere21",
 				Description: "a new desc",
-				Algorithm:   key_crypto.AlgorithmECDSAp256,
+				Algorithm:   keycrypto.AlgorithmECDSAp256,
 				Pem: `-----BEGIN EC PRIVATE KEY-----
 red-31
 -----END EC PRIVATE KEY-----
@@ -75,7 +75,7 @@ red-31
 				ID:          31,
 				Name:        "newNameHere21",
 				Description: "a new desc",
-				Algorithm:   key_crypto.AlgorithmECDSAp256,
+				Algorithm:   keycrypto.AlgorithmECDSAp256,
 				Pem: `-----BEGIN EC PRIVATE KEY-----
 red-31
 -----END EC PRIVATE KEY-----
@@ -99,7 +99,7 @@ red-31
 				ID:          62,
 				Name:        "SomeKEy",
 				Description: "some desc",
-				Algorithm:   key_crypto.AlgorithmECDSAp256,
+				Algorithm:   keycrypto.AlgorithmECDSAp256,
 				Pem: `-----BEGIN EC PRIVATE KEY-----
 red-62
 -----END EC PRIVATE KEY-----
@@ -118,7 +118,7 @@ red-62
 				ID:          62,
 				Name:        "SomeKEy",
 				Description: "some desc",
-				Algorithm:   key_crypto.AlgorithmECDSAp256,
+				Algorithm:   keycrypto.AlgorithmECDSAp256,
 				Pem: `-----BEGIN EC PRIVATE KEY-----
 red-62
 -----END EC PRIVATE KEY-----
@@ -143,7 +143,7 @@ red-62
 				ID:          58,
 				Name:        "_Buypass_Staging",
 				Description: "",
-				Algorithm:   key_crypto.AlgorithmECDSAp256,
+				Algorithm:   keycrypto.AlgorithmECDSAp256,
 				Pem: `-----BEGIN EC PRIVATE KEY-----
 red-58
 -----END EC PRIVATE KEY-----
@@ -162,7 +162,7 @@ red-58
 				ID:          58,
 				Name:        "_Buypass_Staging",
 				Description: "",
-				Algorithm:   key_crypto.AlgorithmECDSAp256,
+				Algorithm:   keycrypto.AlgorithmECDSAp256,
 				Pem: `-----BEGIN EC PRIVATE KEY-----
 red-58
 -----END EC PRIVATE KEY-----
@@ -237,7 +237,7 @@ func TestPutKeyApiKey(t *testing.T) {
 				ID:          31,
 				Name:        "certwarden",
 				Description: "localhost / dev work w/ real cert",
-				Algorithm:   key_crypto.AlgorithmECDSAp256,
+				Algorithm:   keycrypto.AlgorithmECDSAp256,
 				Pem: `-----BEGIN EC PRIVATE KEY-----
 red-31
 -----END EC PRIVATE KEY-----
@@ -261,7 +261,7 @@ red-31
 				ID:          62,
 				Name:        "SomeKEy",
 				Description: "some desc",
-				Algorithm:   key_crypto.AlgorithmECDSAp256,
+				Algorithm:   keycrypto.AlgorithmECDSAp256,
 				Pem: `-----BEGIN EC PRIVATE KEY-----
 red-62
 -----END EC PRIVATE KEY-----
@@ -334,7 +334,7 @@ func TestPutKeyApiKeyNew(t *testing.T) {
 				ID:          69,
 				Name:        "STAGING_persist--test007.test.example2.com",
 				Description: "",
-				Algorithm:   key_crypto.AlgorithmECDSAp256,
+				Algorithm:   keycrypto.AlgorithmECDSAp256,
 				Pem: `-----BEGIN EC PRIVATE KEY-----
 red-69
 -----END EC PRIVATE KEY-----
@@ -358,7 +358,7 @@ red-69
 				ID:          67,
 				Name:        "_GC3",
 				Description: "",
-				Algorithm:   key_crypto.AlgorithmRSA3072,
+				Algorithm:   keycrypto.AlgorithmRSA3072,
 				Pem: `-----BEGIN RSA PRIVATE KEY-----
 red-67
 -----END RSA PRIVATE KEY-----
@@ -427,7 +427,7 @@ func TestPutKeyLastAccess(t *testing.T) {
 				ID:          64,
 				Name:        "_Another_Test_Acct_LE_Staging_Roll",
 				Description: "",
-				Algorithm:   key_crypto.AlgorithmECDSAp256,
+				Algorithm:   keycrypto.AlgorithmECDSAp256,
 				Pem: `-----BEGIN EC PRIVATE KEY-----
 red-64
 -----END EC PRIVATE KEY-----
@@ -450,7 +450,7 @@ red-64
 				ID:          63,
 				Name:        "_Another_Test_Acct_LE_Staging",
 				Description: "",
-				Algorithm:   key_crypto.AlgorithmRSA2048,
+				Algorithm:   keycrypto.AlgorithmRSA2048,
 				Pem: `-----BEGIN RSA PRIVATE KEY-----
 red-63
 -----END RSA PRIVATE KEY-----
@@ -473,7 +473,7 @@ red-63
 				ID:          62,
 				Name:        "SomeKEy",
 				Description: "some desc",
-				Algorithm:   key_crypto.AlgorithmECDSAp256,
+				Algorithm:   keycrypto.AlgorithmECDSAp256,
 				Pem: `-----BEGIN EC PRIVATE KEY-----
 red-62
 -----END EC PRIVATE KEY-----

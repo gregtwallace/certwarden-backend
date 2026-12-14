@@ -2,7 +2,7 @@ package storage_test
 
 import (
 	"certwarden-backend/pkg/domain/private_keys"
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
+	"certwarden-backend/pkg/domain/private_keys/keycrypto"
 	"certwarden-backend/pkg/helpers_test"
 	"database/sql"
 	"fmt"
@@ -24,7 +24,7 @@ func TestPostNewKey(t *testing.T) {
 			private_keys.NewPayload{
 				Name:           new("new_key_xyz"),
 				Description:    new(""),
-				AlgorithmValue: new(key_crypto.AlgorithmECDSAp256.StorageValue()),
+				AlgorithmValue: new(string(keycrypto.AlgorithmECDSAp256)),
 				PemContent:     new("-- new pem xyz --"),
 				ApiKey:         "apikeyxyz",
 				ApiKeyDisabled: new(true),
@@ -36,7 +36,7 @@ func TestPostNewKey(t *testing.T) {
 				ID:             71,
 				Name:           "new_key_xyz",
 				Description:    "",
-				Algorithm:      key_crypto.AlgorithmECDSAp256,
+				Algorithm:      keycrypto.AlgorithmECDSAp256,
 				Pem:            "-- new pem xyz --",
 				ApiKey:         "apikeyxyz",
 				ApiKeyNew:      "",
@@ -52,7 +52,7 @@ func TestPostNewKey(t *testing.T) {
 				ID:             71,
 				Name:           "new_key_xyz",
 				Description:    "",
-				Algorithm:      key_crypto.AlgorithmECDSAp256,
+				Algorithm:      keycrypto.AlgorithmECDSAp256,
 				Pem:            "-- new pem xyz --",
 				ApiKey:         "apikeyxyz",
 				ApiKeyNew:      "",
@@ -68,7 +68,7 @@ func TestPostNewKey(t *testing.T) {
 			private_keys.NewPayload{
 				Name:           new("le_staging"),
 				Description:    new(""),
-				AlgorithmValue: new(key_crypto.AlgorithmRSA2048.StorageValue()),
+				AlgorithmValue: new(string(keycrypto.AlgorithmRSA2048)),
 				PemContent:     new("-- new pem dupe --"),
 				ApiKey:         "irrelevant",
 				ApiKeyDisabled: new(false),
@@ -85,7 +85,7 @@ func TestPostNewKey(t *testing.T) {
 		{ // incomplete payload
 			private_keys.NewPayload{
 				Name:           new("its_a_new_key_inco"),
-				AlgorithmValue: new(key_crypto.AlgorithmRSA2048.StorageValue()),
+				AlgorithmValue: new(string(keycrypto.AlgorithmRSA2048)),
 				PemContent:     new("-- new pem again --"),
 				ApiKey:         "irrelevant2",
 				ApiKeyDisabled: new(false),

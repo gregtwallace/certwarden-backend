@@ -2,7 +2,7 @@ package storage
 
 import (
 	"certwarden-backend/pkg/domain/private_keys"
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
+	"certwarden-backend/pkg/domain/private_keys/keycrypto"
 	"database/sql"
 	"time"
 )
@@ -24,14 +24,13 @@ type keyDb struct {
 	updatedAt      int64
 }
 
-// toKey maps the database key info to the private_keys Key
-// object
+// toKey maps the database key info to the private_keys Key object
 func (key *keyDb) toKey() *private_keys.Key {
 	return &private_keys.Key{
 		ID:             key.id,
 		Name:           key.name,
 		Description:    key.description,
-		Algorithm:      key_crypto.AlgorithmByStorageValue(key.algorithmValue),
+		Algorithm:      keycrypto.AlgorithmByUniqueValue(key.algorithmValue),
 		Pem:            key.pem,
 		ApiKey:         key.apiKey,
 		ApiKeyNew:      key.apiKeyNew,

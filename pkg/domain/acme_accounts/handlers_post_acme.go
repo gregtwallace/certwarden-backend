@@ -1,7 +1,6 @@
 package acme_accounts
 
 import (
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
 	"certwarden-backend/pkg/output"
 	"certwarden-backend/pkg/validation"
 	"encoding/json"
@@ -48,7 +47,7 @@ func (service *Service) NewAcmeAccount(w http.ResponseWriter, r *http.Request) *
 	}
 
 	// get crypto key
-	key, err := key_crypto.PemStringToKey(account.AccountKey.Pem, account.AccountKey.Algorithm)
+	key, err := account.AccountKey.CryptoSigner()
 	if err != nil {
 		service.logger.Error(err)
 		return output.ErrorJsonErrInternal(err)

@@ -1,7 +1,6 @@
 package certificates
 
 import (
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
 	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
@@ -54,9 +53,14 @@ func (cert *Certificate) MakeCsrDer() (csr []byte, err error) {
 		extraExts = append(extraExts, cert.CSRExtraExtensions[i].Extension)
 	}
 
+	sigAlg, err := cert.Key.Algorithm.CSRSignatureAlgorithm()
+	if err != nil {
+		return nil, err
+	}
+
 	// CSR template to create CSR from
 	template := x509.CertificateRequest{
-		SignatureAlgorithm: cert.Key.Algorithm.CsrSigningAlg(),
+		SignatureAlgorithm: sigAlg,
 		Subject:            subj,
 		DNSNames:           append([]string{cert.Subject}, cert.SubjectAltNames...),
 		// unused: EmailAddresses, IPAddresses, URIs, Attributes (deprecated)
@@ -64,7 +68,7 @@ func (cert *Certificate) MakeCsrDer() (csr []byte, err error) {
 	}
 
 	// cert's private key for signing
-	certKey, err := key_crypto.PemStringToKey(cert.Key.Pem, cert.Key.Algorithm)
+	certKey, err := cert.Key.CryptoSigner()
 	if err != nil {
 		return nil, err
 	}

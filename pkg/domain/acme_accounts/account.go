@@ -4,7 +4,7 @@ import (
 	"certwarden-backend/pkg/acme"
 	"certwarden-backend/pkg/domain/acme_servers"
 	"certwarden-backend/pkg/domain/private_keys"
-	"certwarden-backend/pkg/domain/private_keys/key_crypto"
+	"certwarden-backend/pkg/domain/private_keys/keycrypto"
 	"time"
 )
 
@@ -94,7 +94,7 @@ type accountServerDetailedResponse struct {
 type accountKeyDetailedResponse struct {
 	accountKeySummaryResponse
 
-	Algorithm key_crypto.Algorithm `json:"algorithm"`
+	Algorithm keycrypto.AlgorithmInfo `json:"algorithm"`
 }
 
 func (acct *Account) detailedResponse(service *Service) (accountDetailedResponse, error) {
@@ -120,7 +120,7 @@ func (acct *Account) detailedResponse(service *Service) (accountDetailedResponse
 				ID:   acct.AccountKey.ID,
 				Name: acct.AccountKey.Name,
 			},
-			Algorithm: acct.AccountKey.Algorithm,
+			Algorithm: acct.AccountKey.Algorithm.Info(),
 		},
 		CreatedAt: acct.CreatedAt.Unix(),
 		UpdatedAt: acct.UpdatedAt.Unix(),
@@ -130,7 +130,7 @@ func (acct *Account) detailedResponse(service *Service) (accountDetailedResponse
 // AcmeAccountKey returns the AccountKey representing an ACME account
 func (acct *Account) AcmeAccountKey() (acmeAcctKey acme.AccountKey, err error) {
 	// get crypto key from the account's key
-	acmeAcctKey.Key, err = acct.AccountKey.CryptoPrivateKey()
+	acmeAcctKey.Key, err = acct.AccountKey.CryptoSigner()
 	if err != nil {
 		return acme.AccountKey{}, err
 	}

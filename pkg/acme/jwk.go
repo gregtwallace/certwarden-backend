@@ -3,6 +3,7 @@ package acme
 import (
 	"bytes"
 	"crypto/ecdsa"
+	"crypto/mldsa"
 	"crypto/rsa"
 	"crypto/sha256"
 	"errors"
@@ -18,6 +19,8 @@ type jsonWebKey struct {
 	CurveName      string `json:"crv,omitempty"` // EC
 	CurvePointX    string `json:"x,omitempty"`   // EC
 	CurvePointY    string `json:"y,omitempty"`   // EC
+	Algorithm      string `json:"alg,omitempty"` // ML-DSA
+	Pub            string `json:"pub,omitempty"` // ML-DSA
 }
 
 // jwk return a jwk for the AccountKey
@@ -58,6 +61,18 @@ func (accountKey *AccountKey) jwk() (jwk *jsonWebKey, err error) {
 
 		return jwk, nil
 
+	case *mldsa.PrivateKey:
+		if privateKey.PublicKey().Parameters().String() != "ML-DSA-44" {
+			return nil, errors.New("acme: jwk: unsupported ml-dsa parameters")
+		} else {
+			jwk.Algorithm = "ML-DSA-44"
+		}
+
+		jwk.KeyType = "AKP"
+		jwk.Pub = encodeString(privateKey.PublicKey().Bytes())
+
+		return jwk, nil
+
 	default:
 		// break to final error return
 	}
@@ -81,6 +96,7 @@ func (jwk *jsonWebKey) encodedSHA256PublicThumbprint() (thumbprint string, err e
 		buf.WriteString(`","kty":"RSA","n":"`)
 		buf.WriteString(jwk.Modulus)
 		buf.WriteString(`"}`)
+
 	case "EC":
 		buf.WriteString(`{"crv":"`)
 		buf.WriteString(jwk.CurveName)
@@ -89,6 +105,14 @@ func (jwk *jsonWebKey) encodedSHA256PublicThumbprint() (thumbprint string, err e
 		buf.WriteString(`","y":"`)
 		buf.WriteString(jwk.CurvePointY)
 		buf.WriteString(`"}`)
+
+	case "AKP":
+		buf.WriteString(`{"alg":"`)
+		buf.WriteString(jwk.Algorithm)
+		buf.WriteString(`","kty":"AKP","pub":"`)
+		buf.WriteString(jwk.Pub)
+		buf.WriteString(`"}`)
+
 	default:
 		return "", errors.New("acme: jwk thumbprint: unsupported private key type")
 	}
