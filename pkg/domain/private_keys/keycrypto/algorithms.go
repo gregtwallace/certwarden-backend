@@ -32,6 +32,31 @@ type algorithmDetails struct {
 	params  mldsa.Parameters // set for ML-DSA algorithms
 }
 
+// isRSA reports whether the entry describes an RSA algorithm.
+func (d *algorithmDetails) isRSA() bool { return d.rsaBits > 0 }
+
+// isECDSA reports whether the entry describes an ECDSA algorithm.
+func (d *algorithmDetails) isECDSA() bool { return d.curve != nil }
+
+// isMLDSA reports whether the entry describes an ML-DSA algorithm.
+func (d *algorithmDetails) isMLDSA() bool { return d.params.String() != "" }
+
+// keyTypeCount returns how many of rsaBits, curve, and params are set. A valid
+// entry sets exactly one.
+func (d *algorithmDetails) keyTypeCount() int {
+	count := 0
+	if d.isRSA() {
+		count++
+	}
+	if d.isECDSA() {
+		count++
+	}
+	if d.isMLDSA() {
+		count++
+	}
+	return count
+}
+
 // knownAlgorithms is the single source of truth for all key Algorithms
 // supported by this application
 var knownAlgorithms = []algorithmDetails{
@@ -66,9 +91,10 @@ var knownAlgorithms = []algorithmDetails{
 		curve:                 elliptic.P384(),
 	},
 	{
-		algorithm: AlgorithmMLDSA44,
-		name:      "ML-DSA-44",
-		params:    mldsa.MLDSA44(),
+		algorithm:             AlgorithmMLDSA44,
+		name:                  "ML-DSA-44",
+		csrSignatureAlgorithm: x509.MLDSA44,
+		params:                mldsa.MLDSA44(),
 	},
 }
 
@@ -86,18 +112,7 @@ func buildDetailsByAlgorithm(list []algorithmDetails) map[Algorithm]algorithmDet
 		}
 
 		// ensure exactly 1 key type
-		keyTypes := 0
-		if detail.rsaBits > 0 {
-			keyTypes++
-		}
-		if detail.curve != nil {
-			keyTypes++
-		}
-		if detail.params.String() != "" {
-			keyTypes++
-		}
-
-		if keyTypes != 1 {
+		if detail.keyTypeCount() != 1 {
 			panic(fmt.Sprintf("keycrypto: %s must set exactly one of rsaBits, curve, or params", detail.algorithm))
 		}
 

@@ -109,7 +109,7 @@ func TestValidateRSAKey(t *testing.T) {
 
 	t.Run("supported sizes", func(t *testing.T) {
 		for _, d := range knownAlgorithms {
-			if d.rsaBits == 0 {
+			if !d.isRSA() {
 				continue
 			}
 
@@ -192,7 +192,7 @@ func TestValidateRSAKey(t *testing.T) {
 func TestValidateECDSAKey(t *testing.T) {
 	t.Run("supported curves", func(t *testing.T) {
 		for _, d := range knownAlgorithms {
-			if d.curve == nil {
+			if !d.isECDSA() {
 				continue
 			}
 

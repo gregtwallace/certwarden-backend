@@ -18,21 +18,21 @@ func (alg Algorithm) generateKey() (crypto.Signer, error) {
 	}
 
 	switch {
-	case d.rsaBits > 0:
+	case d.isRSA():
 		key, err := rsa.GenerateKey(rand.Reader, d.rsaBits)
 		if err != nil {
 			return nil, fmt.Errorf("keycrypto: generating %q key: %w", alg, err)
 		}
 		return key, nil
 
-	case d.curve != nil:
+	case d.isECDSA():
 		key, err := ecdsa.GenerateKey(d.curve, rand.Reader)
 		if err != nil {
 			return nil, fmt.Errorf("keycrypto: generating %q key: %w", alg, err)
 		}
 		return key, nil
 
-	case d.params.String() != "":
+	case d.isMLDSA():
 		key, err := mldsa.GenerateKey(d.params)
 		if err != nil {
 			return nil, fmt.Errorf("keycrypto: generating %q key: %w", alg, err)

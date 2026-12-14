@@ -40,7 +40,7 @@ func validateRSAKey(key *rsa.PrivateKey) (Algorithm, error) {
 
 	bits := key.N.BitLen()
 	for _, d := range knownAlgorithms {
-		if d.rsaBits == bits {
+		if d.isRSA() && d.rsaBits == bits {
 			return d.algorithm, nil
 		}
 	}
@@ -58,7 +58,7 @@ func validateECDSAKey(key *ecdsa.PrivateKey) (Algorithm, error) {
 	name := key.Curve.Params().Name
 	var match Algorithm
 	for _, d := range knownAlgorithms {
-		if d.curve != nil && d.curve.Params().Name == name {
+		if d.isECDSA() && d.curve.Params().Name == name {
 			match = d.algorithm
 			break
 		}
@@ -74,24 +74,17 @@ func validateECDSAKey(key *ecdsa.PrivateKey) (Algorithm, error) {
 	return match, nil
 }
 
-// validateMLDSAKey validates an MLDSA key
+// validateMLDSAKey validates an MLDSA key by its parameter set
 func validateMLDSAKey(key *mldsa.PrivateKey) (Algorithm, error) {
-	if key.PublicKey() == nil || key.PublicKey().Parameters().String() == "" {
-		return AlgorithmUnknown, fmt.Errorf("%w: MLDSA key has no parameters", ErrInvalidKey)
-	}
+	params := key.PublicKey().Parameters()
 
-	// compare by parameters String
-	name := key.PublicKey().Parameters().String()
-	var match Algorithm
+	// mldsa.Parameters values are comparable, and documented as safe for
+	// equality checks
 	for _, d := range knownAlgorithms {
-		if d.params.String() == name {
-			match = d.algorithm
-			break
+		if d.isMLDSA() && d.params == params {
+			return d.algorithm, nil
 		}
 	}
-	if match == AlgorithmUnknown {
-		return AlgorithmUnknown, fmt.Errorf("%w: MLDSA params %q", ErrUnsupportedAlgorithm, name)
-	}
 
-	return match, nil
+	return AlgorithmUnknown, fmt.Errorf("%w: ML-DSA parameters %q", ErrUnsupportedAlgorithm, params.String())
 }

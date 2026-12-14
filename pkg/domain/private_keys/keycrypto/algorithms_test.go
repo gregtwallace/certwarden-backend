@@ -58,11 +58,10 @@ func TestKnownAlgorithms(t *testing.T) {
 			if d.name == "" {
 				t.Errorf("%s: empty name", d.algorithm)
 			}
-			// ML-DSA entries intentionally have no CSR signature algorithm (yet)
-			if d.params.String() == "" && d.csrSignatureAlgorithm == x509.UnknownSignatureAlgorithm {
+			if d.csrSignatureAlgorithm == x509.UnknownSignatureAlgorithm {
 				t.Errorf("%s: no CSR signature algorithm", d.algorithm)
 			}
-			if keyTypeCount(d) != 1 {
+			if d.keyTypeCount() != 1 {
 				t.Errorf("%s: must set exactly one of rsaBits, curve, or params", d.algorithm)
 			}
 		}
@@ -244,4 +243,63 @@ func TestAlgorithmByUniqueValue(t *testing.T) {
 			t.Errorf("%s does not round-trip: got %q", d.algorithm, string(got))
 		}
 	}
+}
+
+func TestAlgorithmDetails_keyTypes(t *testing.T) {
+	t.Run("every registered entry is exactly one key type", func(t *testing.T) {
+		for _, d := range knownAlgorithms {
+			kinds := 0
+			for _, is := range []bool{d.isRSA(), d.isECDSA(), d.isMLDSA()} {
+				if is {
+					kinds++
+				}
+			}
+
+			if kinds != 1 || d.keyTypeCount() != 1 {
+				t.Errorf("%s: %d key type predicates are true, keyTypeCount() = %d, want exactly 1",
+					d.algorithm, kinds, d.keyTypeCount())
+			}
+		}
+	})
+
+	t.Run("predicates and count", func(t *testing.T) {
+		tests := []struct {
+			name              string
+			d                 algorithmDetails
+			rsa, ecdsa, mldsa bool
+			wantCount         int
+		}{
+			{name: "no key type", d: algorithmDetails{}, wantCount: 0},
+			{name: "RSA", d: algorithmDetails{rsaBits: 2048}, rsa: true, wantCount: 1},
+			{name: "ECDSA", d: algorithmDetails{curve: elliptic.P256()}, ecdsa: true, wantCount: 1},
+			{name: "ML-DSA", d: algorithmDetails{params: mldsa.MLDSA44()}, mldsa: true, wantCount: 1},
+			{
+				name: "RSA and ECDSA",
+				d:    algorithmDetails{rsaBits: 2048, curve: elliptic.P256()},
+				rsa:  true, ecdsa: true, wantCount: 2,
+			},
+			{
+				name: "all three",
+				d:    algorithmDetails{rsaBits: 2048, curve: elliptic.P256(), params: mldsa.MLDSA44()},
+				rsa:  true, ecdsa: true, mldsa: true, wantCount: 3,
+			},
+		}
+
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				if got := tc.d.isRSA(); got != tc.rsa {
+					t.Errorf("isRSA() = %v, want %v", got, tc.rsa)
+				}
+				if got := tc.d.isECDSA(); got != tc.ecdsa {
+					t.Errorf("isECDSA() = %v, want %v", got, tc.ecdsa)
+				}
+				if got := tc.d.isMLDSA(); got != tc.mldsa {
+					t.Errorf("isMLDSA() = %v, want %v", got, tc.mldsa)
+				}
+				if got := tc.d.keyTypeCount(); got != tc.wantCount {
+					t.Errorf("keyTypeCount() = %d, want %d", got, tc.wantCount)
+				}
+			})
+		}
+	})
 }

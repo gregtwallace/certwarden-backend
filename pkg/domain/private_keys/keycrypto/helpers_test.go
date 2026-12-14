@@ -198,43 +198,29 @@ func rsaKeyWithExponent(e int) (*rsa.PrivateKey, error) {
 }
 
 // fixtureFor returns the n-th cached key for a registry entry.
-// nolint:gocritic // its just a test, and it isnt THAT heavy
+//
+//nolint:gocritic // its just a test, and it isnt THAT heavy
 func fixtureFor(t *testing.T, d algorithmDetails, n int) crypto.Signer {
 	t.Helper()
 
 	switch {
-	case d.rsaBits > 0:
+	case d.isRSA():
 		return rsaFixture(t, d.rsaBits, n)
-	case d.curve != nil:
+	case d.isECDSA():
 		return ecFixture(t, d.curve, n)
-	case d.params.String() != "":
+	case d.isMLDSA():
 		return mldsaFixture(t, d.params, n)
 	}
 
 	panic("invalid key type for fixture")
 }
 
-// keyTypeCount returns how many of rsaBits, curve, and params an entry sets.
-// nolint:gocritic // its just a test, and it isnt THAT heavy
-func keyTypeCount(d algorithmDetails) int {
-	count := 0
-	if d.rsaBits > 0 {
-		count++
-	}
-	if d.curve != nil {
-		count++
-	}
-	if d.params.String() != "" {
-		count++
-	}
-	return count
-}
-
 // hasLegacyEncoding reports whether keys of this algorithm have a pre-PKCS#8
 // PEM encoding (PKCS#1 for RSA, SEC 1 for ECDSA). ML-DSA only exists as PKCS#8.
-// nolint:gocritic // its just a test, and it isnt THAT heavy
+//
+//nolint:gocritic // its just a test, and it isnt THAT heavy
 func hasLegacyEncoding(d algorithmDetails) bool {
-	return d.params.String() == ""
+	return !d.isMLDSA()
 }
 
 // oidMLDSA44 is id-ml-dsa-44 (FIPS 204 / RFC 9881).
@@ -321,7 +307,9 @@ func pkcs8PEM(t *testing.T, key crypto.PrivateKey) string {
 }
 
 // legacyPEM encodes key in its pre-PKCS#8 form: PKCS#1 ("RSA PRIVATE KEY") for
-// RSA keys and SEC 1 ("EC PRIVATE KEY") for ECDSA keys.
+// RSA keys and SEC 1 ("EC PRIVATE KEY") for ECDSA keys. Any other key type
+// (including ML-DSA, which only exists as PKCS#8) fails the test; callers must
+// check hasLegacyEncoding first.
 func legacyPEM(t *testing.T, key crypto.PrivateKey) string {
 	t.Helper()
 
@@ -335,10 +323,6 @@ func legacyPEM(t *testing.T, key crypto.PrivateKey) string {
 			t.Fatalf("marshal SEC 1: %v", err)
 		}
 		return encodePEM("EC PRIVATE KEY", der)
-
-	case *mldsa.PrivateKey:
-		// there is no legacy case here
-		return ""
 	}
 
 	t.Fatalf("no legacy encoding for %T", key)

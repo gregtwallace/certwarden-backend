@@ -18,7 +18,7 @@ func TestAlgorithm_generateKey(t *testing.T) {
 
 			switch k := key.(type) {
 			case *rsa.PrivateKey:
-				if d.rsaBits == 0 {
+				if !d.isRSA() {
 					t.Fatalf("got an RSA key for %s", d.algorithm)
 				}
 				if got := k.N.BitLen(); got != d.rsaBits {
@@ -32,7 +32,7 @@ func TestAlgorithm_generateKey(t *testing.T) {
 				}
 
 			case *ecdsa.PrivateKey:
-				if d.curve == nil {
+				if !d.isECDSA() {
 					t.Fatalf("got an ECDSA key for %s", d.algorithm)
 				}
 				if got, want := k.Curve.Params().Name, d.curve.Params().Name; got != want {
@@ -40,7 +40,7 @@ func TestAlgorithm_generateKey(t *testing.T) {
 				}
 
 			case *mldsa.PrivateKey:
-				if d.params.String() == "" {
+				if !d.isMLDSA() {
 					t.Fatalf("got an ML-DSA key for %s", d.algorithm)
 				}
 				if got := k.PublicKey().Parameters(); got != d.params {

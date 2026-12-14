@@ -37,7 +37,7 @@ func PEMDecode(keyPEM string) (crypto.Signer, Algorithm, error) {
 	var privKey crypto.PrivateKey
 
 	switch block.Type {
-	case "PRIVATE KEY": // PKCS#8 (RSA, ECDSA, Ed25519, ...)
+	case "PRIVATE KEY": // PKCS#8 (RSA, ECDSA, MLDSA, ...)
 		privKey, err = x509.ParsePKCS8PrivateKey(block.Bytes)
 	case "RSA PRIVATE KEY": // PKCS#1
 		privKey, err = x509.ParsePKCS1PrivateKey(block.Bytes)

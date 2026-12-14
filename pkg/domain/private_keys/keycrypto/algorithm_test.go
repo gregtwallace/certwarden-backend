@@ -1,7 +1,9 @@
 package keycrypto
 
 import (
+	"crypto/rand"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -109,6 +111,7 @@ func TestAlgorithm_CSRSignatureAlgorithm(t *testing.T) {
 			{AlgorithmRSA4096, x509.SHA256WithRSA},
 			{AlgorithmECDSAp256, x509.ECDSAWithSHA256},
 			{AlgorithmECDSAp384, x509.ECDSAWithSHA384},
+			{AlgorithmMLDSA44, x509.MLDSA44},
 		}
 
 		for _, tc := range tests {
@@ -140,15 +143,53 @@ func TestAlgorithm_CSRSignatureAlgorithm(t *testing.T) {
 	})
 
 	t.Run("registered algorithm without CSR support", func(t *testing.T) {
-		// ML-DSA-44 is registered without a csrSignatureAlgorithm
-		got, err := AlgorithmMLDSA44.CSRSignatureAlgorithm()
+		// no real registry entry lacks CSR support, so register a temporary one.
+		// This mutates package state, so tests in this file must not run in parallel.
+		const alg Algorithm = "test-no-csr"
+
+		detailsByAlgorithm[alg] = algorithmDetails{algorithm: alg, name: "test", rsaBits: 2048}
+		t.Cleanup(func() { delete(detailsByAlgorithm, alg) })
+
+		got, err := alg.CSRSignatureAlgorithm()
 
 		requireErrorIs(t, err, ErrCSRSigningNotSupported)
 		if got != x509.UnknownSignatureAlgorithm {
 			t.Errorf("got %v, want UnknownSignatureAlgorithm", got)
 		}
-		if !strings.Contains(err.Error(), "mldsa44") {
+		if !strings.Contains(err.Error(), string(alg)) {
 			t.Errorf("error %q does not mention the algorithm", err)
+		}
+	})
+}
+
+// TestAlgorithm_CSRSignatureAlgorithm_signsRealCSRs checks the actual contract:
+// the signature algorithm the registry names for each Algorithm must produce a
+// CSR that x509 accepts and verifies.
+func TestAlgorithm_CSRSignatureAlgorithm_signsRealCSRs(t *testing.T) {
+	forEachAlgorithm(t, func(t *testing.T, d algorithmDetails) {
+		sigAlg, err := d.algorithm.CSRSignatureAlgorithm()
+		if err != nil {
+			t.Fatalf("CSRSignatureAlgorithm error: %v", err)
+		}
+
+		der, err := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{
+			Subject:            pkix.Name{CommonName: "example.test"},
+			SignatureAlgorithm: sigAlg,
+		}, fixtureFor(t, d, 0))
+		if err != nil {
+			t.Fatalf("CreateCertificateRequest error: %v", err)
+		}
+
+		csr, err := x509.ParseCertificateRequest(der)
+		if err != nil {
+			t.Fatalf("ParseCertificateRequest error: %v", err)
+		}
+
+		if err := csr.CheckSignature(); err != nil {
+			t.Errorf("CheckSignature error: %v", err)
+		}
+		if csr.SignatureAlgorithm != sigAlg {
+			t.Errorf("CSR signature algorithm = %v, want %v", csr.SignatureAlgorithm, sigAlg)
 		}
 	})
 }
