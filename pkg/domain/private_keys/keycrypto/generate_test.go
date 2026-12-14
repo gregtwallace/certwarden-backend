@@ -41,10 +41,13 @@ func TestAlgorithm_generateKey(t *testing.T) {
 
 			case *mldsa.PrivateKey:
 				if d.params.String() == "" {
-					t.Fatalf("got an MLDSA key for %s", d.algorithm)
+					t.Fatalf("got an ML-DSA key for %s", d.algorithm)
 				}
-				if got, want := k.PublicKey().Parameters().String(), d.params.String(); got != want {
-					t.Errorf("params = %s, want %s", got, want)
+				if got := k.PublicKey().Parameters(); got != d.params {
+					t.Errorf("parameters = %s, want %s", got, d.params)
+				}
+				if got := len(k.Bytes()); got != mldsa.PrivateKeySize {
+					t.Errorf("seed is %d bytes, want %d", got, mldsa.PrivateKeySize)
 				}
 
 			default:

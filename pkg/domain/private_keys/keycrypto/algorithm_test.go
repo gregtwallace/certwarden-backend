@@ -140,16 +140,15 @@ func TestAlgorithm_CSRSignatureAlgorithm(t *testing.T) {
 	})
 
 	t.Run("registered algorithm without CSR support", func(t *testing.T) {
-		const alg Algorithm = "test-no-csr"
-
-		detailsByAlgorithm[alg] = algorithmDetails{algorithm: alg, name: "test", rsaBits: 2048}
-		t.Cleanup(func() { delete(detailsByAlgorithm, alg) })
-
-		got, err := alg.CSRSignatureAlgorithm()
+		// ML-DSA-44 is registered without a csrSignatureAlgorithm
+		got, err := AlgorithmMLDSA44.CSRSignatureAlgorithm()
 
 		requireErrorIs(t, err, ErrCSRSigningNotSupported)
 		if got != x509.UnknownSignatureAlgorithm {
 			t.Errorf("got %v, want UnknownSignatureAlgorithm", got)
+		}
+		if !strings.Contains(err.Error(), "mldsa44") {
+			t.Errorf("error %q does not mention the algorithm", err)
 		}
 	})
 }

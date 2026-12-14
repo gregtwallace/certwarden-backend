@@ -20,10 +20,8 @@ func TestValidateAndStandardizeKeyPEM(t *testing.T) {
 			for name, v := range pemVariants(t, pkcs8PEM(t, key)) {
 				inputs["PKCS8/"+name] = v
 			}
-			// only if there is a legacy version
-			legacy := legacyPEM(t, key)
-			if legacy != "" {
-				for name, v := range pemVariants(t, legacy) {
+			if hasLegacyEncoding(d) {
+				for name, v := range pemVariants(t, legacyPEM(t, key)) {
 					inputs["legacy/"+name] = v
 				}
 			}
@@ -48,10 +46,11 @@ func TestValidateAndStandardizeKeyPEM(t *testing.T) {
 
 	t.Run("output is canonical and idempotent", func(t *testing.T) {
 		forEachAlgorithm(t, func(t *testing.T, d algorithmDetails) {
-			input := legacyPEM(t, fixtureFor(t, d, 0))
-			if input == "" {
-				// no legacy, skip test
-				return
+			key := fixtureFor(t, d, 0)
+
+			input := pkcs8PEM(t, key)
+			if hasLegacyEncoding(d) {
+				input = legacyPEM(t, key)
 			}
 
 			first, _, err := ValidateAndStandardizeKeyPEM(input)
@@ -78,7 +77,7 @@ func TestValidateAndStandardizeKeyPEM(t *testing.T) {
 		}{
 			{"RSA 2048", rsaFixture(t, 2048, 0), rsaFixture(t, 2048, 1)},
 			{"ECDSA P-256", ecFixture(t, elliptic.P256(), 0), ecFixture(t, elliptic.P256(), 1)},
-			{"ML-DSA-44", mlFixture(t, mldsa.MLDSA44(), 0), mlFixture(t, mldsa.MLDSA44(), 1)},
+			{"ML-DSA-44", mldsaFixture(t, mldsa.MLDSA44(), 0), mldsaFixture(t, mldsa.MLDSA44(), 1)},
 		}
 
 		for _, tc := range tests {

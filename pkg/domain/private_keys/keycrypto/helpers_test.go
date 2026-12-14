@@ -12,6 +12,8 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/asn1"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -93,26 +95,6 @@ func ecFixture(t *testing.T, curve elliptic.Curve, n int) *ecdsa.PrivateKey {
 	return k
 }
 
-// mlFixture returns the n-th cached MLDSA key with the given params.
-func mlFixture(t *testing.T, params mldsa.Parameters, n int) *mldsa.PrivateKey {
-	t.Helper()
-
-	key := cachedKey(t, fmt.Sprintf("ml-%s/%d", params.String(), n), func() (crypto.Signer, error) {
-		k, err := mldsa.GenerateKey(params)
-		if err != nil {
-			return nil, err
-		}
-		return k, nil
-	})
-
-	k, ok := key.(*mldsa.PrivateKey)
-	if !ok {
-		panic("key is not *mldsa.PrivateKey")
-	}
-
-	return k
-}
-
 // ed25519Fixture returns a cached Ed25519 key (a valid key of an unsupported type).
 func ed25519Fixture(t *testing.T) ed25519.PrivateKey {
 	t.Helper()
@@ -128,6 +110,26 @@ func ed25519Fixture(t *testing.T) ed25519.PrivateKey {
 	k, ok := key.(ed25519.PrivateKey)
 	if !ok {
 		panic("key is not ed25519.PrivateKey")
+	}
+
+	return k
+}
+
+// mldsaFixture returns the n-th cached ML-DSA key for the given parameter set.
+func mldsaFixture(t *testing.T, params mldsa.Parameters, n int) *mldsa.PrivateKey {
+	t.Helper()
+
+	key := cachedKey(t, fmt.Sprintf("mldsa-%s/%d", params, n), func() (crypto.Signer, error) {
+		k, err := mldsa.GenerateKey(params)
+		if err != nil {
+			return nil, err
+		}
+		return k, nil
+	})
+
+	k, ok := key.(*mldsa.PrivateKey)
+	if !ok {
+		panic("key is not *mldsa.PrivateKey")
 	}
 
 	return k
@@ -200,15 +202,62 @@ func rsaKeyWithExponent(e int) (*rsa.PrivateKey, error) {
 func fixtureFor(t *testing.T, d algorithmDetails, n int) crypto.Signer {
 	t.Helper()
 
-	if d.rsaBits > 0 {
+	switch {
+	case d.rsaBits > 0:
 		return rsaFixture(t, d.rsaBits, n)
-	}
-
-	if d.curve != nil {
+	case d.curve != nil:
 		return ecFixture(t, d.curve, n)
+	case d.params.String() != "":
+		return mldsaFixture(t, d.params, n)
 	}
 
-	return mlFixture(t, d.params, n)
+	panic("invalid key type for fixture")
+}
+
+// keyTypeCount returns how many of rsaBits, curve, and params an entry sets.
+// nolint:gocritic // its just a test, and it isnt THAT heavy
+func keyTypeCount(d algorithmDetails) int {
+	count := 0
+	if d.rsaBits > 0 {
+		count++
+	}
+	if d.curve != nil {
+		count++
+	}
+	if d.params.String() != "" {
+		count++
+	}
+	return count
+}
+
+// hasLegacyEncoding reports whether keys of this algorithm have a pre-PKCS#8
+// PEM encoding (PKCS#1 for RSA, SEC 1 for ECDSA). ML-DSA only exists as PKCS#8.
+// nolint:gocritic // its just a test, and it isnt THAT heavy
+func hasLegacyEncoding(d algorithmDetails) bool {
+	return d.params.String() == ""
+}
+
+// oidMLDSA44 is id-ml-dsa-44 (FIPS 204 / RFC 9881).
+var oidMLDSA44 = asn1.ObjectIdentifier{2, 16, 840, 1, 101, 3, 4, 3, 17}
+
+// rawPKCS8 hand-builds a PKCS#8 PrivateKeyInfo, so tests can produce encodings
+// that crypto/x509 would never marshal itself.
+func rawPKCS8(t *testing.T, oid asn1.ObjectIdentifier, privateKey []byte) []byte {
+	t.Helper()
+
+	der, err := asn1.Marshal(struct {
+		Version    int
+		Algo       pkix.AlgorithmIdentifier
+		PrivateKey []byte
+	}{
+		Algo:       pkix.AlgorithmIdentifier{Algorithm: oid},
+		PrivateKey: privateKey,
+	})
+	if err != nil {
+		t.Fatalf("marshal raw PKCS#8: %v", err)
+	}
+
+	return der
 }
 
 // forEachAlgorithm runs fn as a subtest for every registered algorithm. RSA
@@ -409,10 +458,13 @@ func invalidKeyInputs(t *testing.T) []invalidInput {
 	rsa1024 := rsaFixture(t, 1024, 0)
 	p521 := ecFixture(t, elliptic.P521(), 0)
 	p224 := ecFixture(t, elliptic.P224(), 0)
-	ml65 := mlFixture(t, mldsa.MLDSA65(), 0)
-	ml87 := mlFixture(t, mldsa.MLDSA87(), 0)
 	ed := ed25519Fixture(t)
 	e3 := exponent3Key(t)
+	mldsa65 := mldsaFixture(t, mldsa.MLDSA65(), 0)
+	mldsa87 := mldsaFixture(t, mldsa.MLDSA87(), 0)
+
+	mldsaDER := pkcs8DER(t, mldsaFixture(t, mldsa.MLDSA44(), 0))
+	seed := make([]byte, mldsa.PrivateKeySize)
 
 	good := pkcs8PEM(t, ec)
 	goodDER := pkcs8DER(t, ec)
@@ -470,8 +522,33 @@ func invalidKeyInputs(t *testing.T) []invalidInput {
 		{"ECDSA P-521 SEC 1", legacyPEM(t, p521), ErrUnsupportedAlgorithm},
 		{"ECDSA P-224 PKCS#8", pkcs8PEM(t, p224), ErrUnsupportedAlgorithm},
 		{"Ed25519 PKCS#8", pkcs8PEM(t, ed), ErrUnsupportedAlgorithm},
-		{"ML-DSA-65 PKCS#8", pkcs8PEM(t, ml65), ErrUnsupportedAlgorithm},
-		{"ML-DSA-87 PKCS#8", pkcs8PEM(t, ml87), ErrUnsupportedAlgorithm},
+		{"ML-DSA-65 PKCS#8", pkcs8PEM(t, mldsa65), ErrUnsupportedAlgorithm},
+		{"ML-DSA-87 PKCS#8", pkcs8PEM(t, mldsa87), ErrUnsupportedAlgorithm},
+
+		// ML-DSA-44 with bad or unsupported private key encodings
+		{"truncated ML-DSA PKCS#8", encodePEM("PRIVATE KEY", mldsaDER[:len(mldsaDER)-5]), ErrInvalidKey},
+		{"PKCS#1 label on ML-DSA bytes", encodePEM("RSA PRIVATE KEY", mldsaDER), ErrInvalidKey},
+		{"SEC 1 label on ML-DSA bytes", encodePEM("EC PRIVATE KEY", mldsaDER), ErrInvalidKey},
+		{
+			"ML-DSA semi-expanded key (no seed)",
+			encodePEM("PRIVATE KEY", rawPKCS8(t, oidMLDSA44, append([]byte{0x04, 0x20}, seed...))),
+			ErrInvalidKey,
+		},
+		{
+			"ML-DSA seed and expanded key",
+			encodePEM("PRIVATE KEY", rawPKCS8(t, oidMLDSA44, append([]byte{0x30, 0x20}, seed...))),
+			ErrInvalidKey,
+		},
+		{
+			"ML-DSA unknown private key tag",
+			encodePEM("PRIVATE KEY", rawPKCS8(t, oidMLDSA44, append([]byte{0x01, 0x20}, seed...))),
+			ErrInvalidKey,
+		},
+		{
+			"ML-DSA seed of the wrong length",
+			encodePEM("PRIVATE KEY", rawPKCS8(t, oidMLDSA44, append([]byte{0x80, 0x1f}, seed[:31]...))),
+			ErrInvalidKey,
+		},
 	}
 }
 

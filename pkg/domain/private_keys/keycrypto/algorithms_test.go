@@ -58,18 +58,11 @@ func TestKnownAlgorithms(t *testing.T) {
 			if d.name == "" {
 				t.Errorf("%s: empty name", d.algorithm)
 			}
-
-			keyTypes := 0
-			if d.rsaBits > 0 {
-				keyTypes++
+			// ML-DSA entries intentionally have no CSR signature algorithm (yet)
+			if d.params.String() == "" && d.csrSignatureAlgorithm == x509.UnknownSignatureAlgorithm {
+				t.Errorf("%s: no CSR signature algorithm", d.algorithm)
 			}
-			if d.curve != nil {
-				keyTypes++
-			}
-			if d.params.String() != "" {
-				keyTypes++
-			}
-			if keyTypes != 1 {
+			if keyTypeCount(d) != 1 {
 				t.Errorf("%s: must set exactly one of rsaBits, curve, or params", d.algorithm)
 			}
 		}
@@ -102,6 +95,11 @@ func TestBuildDetailsByAlgorithm(t *testing.T) {
 		csrSignatureAlgorithm: x509.ECDSAWithSHA256,
 		curve:                 elliptic.P256(),
 	}
+	validMLDSA := algorithmDetails{
+		algorithm: "test-mldsa",
+		name:      "test ML-DSA",
+		params:    mldsa.MLDSA44(),
+	}
 
 	t.Run("valid lists", func(t *testing.T) {
 		tests := []struct {
@@ -110,7 +108,7 @@ func TestBuildDetailsByAlgorithm(t *testing.T) {
 		}{
 			{"empty", nil},
 			{"one entry", []algorithmDetails{validRSA}},
-			{"mixed entries", []algorithmDetails{validRSA, validEC}},
+			{"mixed entries", []algorithmDetails{validRSA, validEC, validMLDSA}},
 			{"the real registry", knownAlgorithms},
 		}
 
@@ -145,28 +143,30 @@ func TestBuildDetailsByAlgorithm(t *testing.T) {
 				wantPanic: "AlgorithmUnknown",
 			},
 			{
-				name:      "neither rsaBits, curve, nor params",
+				name:      "no key type set",
 				list:      []algorithmDetails{{algorithm: "test-neither"}},
 				wantPanic: "exactly one of rsaBits, curve, or params",
 			},
 			{
-				name:      "both rsaBits and curve",
-				list:      []algorithmDetails{{algorithm: "test-2of3-a", rsaBits: 2048, curve: elliptic.P256()}},
+				name:      "rsaBits and curve",
+				list:      []algorithmDetails{{algorithm: "test-both", rsaBits: 2048, curve: elliptic.P256()}},
 				wantPanic: "exactly one of rsaBits, curve, or params",
 			},
 			{
-				name:      "both rsaBits and params",
-				list:      []algorithmDetails{{algorithm: "test-2of3-b", rsaBits: 2048, params: mldsa.MLDSA44()}},
+				name:      "rsaBits and params",
+				list:      []algorithmDetails{{algorithm: "test-rsa-mldsa", rsaBits: 2048, params: mldsa.MLDSA44()}},
 				wantPanic: "exactly one of rsaBits, curve, or params",
 			},
 			{
-				name:      "both curve and params",
-				list:      []algorithmDetails{{algorithm: "test-2of3-c", curve: elliptic.P256(), params: mldsa.MLDSA44()}},
+				name:      "curve and params",
+				list:      []algorithmDetails{{algorithm: "test-ec-mldsa", curve: elliptic.P256(), params: mldsa.MLDSA44()}},
 				wantPanic: "exactly one of rsaBits, curve, or params",
 			},
 			{
-				name:      "all 3: rsaBits, curve, and params",
-				list:      []algorithmDetails{{algorithm: "test-all3", rsaBits: 2048, curve: elliptic.P256(), params: mldsa.MLDSA44()}},
+				name: "all three key types",
+				list: []algorithmDetails{{
+					algorithm: "test-all", rsaBits: 2048, curve: elliptic.P256(), params: mldsa.MLDSA44(),
+				}},
 				wantPanic: "exactly one of rsaBits, curve, or params",
 			},
 			{
@@ -218,6 +218,7 @@ func TestAlgorithmByUniqueValue(t *testing.T) {
 		{"rsa4096", AlgorithmRSA4096},
 		{"ecdsap256", AlgorithmECDSAp256},
 		{"ecdsap384", AlgorithmECDSAp384},
+		{"mldsa44", AlgorithmMLDSA44},
 
 		// everything else is unknown; matching is exact
 		{"", AlgorithmUnknown},
@@ -227,6 +228,8 @@ func TestAlgorithmByUniqueValue(t *testing.T) {
 		{" rsa2048", AlgorithmUnknown},
 		{"rsa2048 ", AlgorithmUnknown},
 		{"ecdsap521", AlgorithmUnknown},
+		{"mldsa65", AlgorithmUnknown},
+		{"ML-DSA-44", AlgorithmUnknown},
 	}
 
 	for _, tc := range tests {

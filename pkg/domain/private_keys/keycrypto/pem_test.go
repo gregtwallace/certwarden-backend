@@ -58,14 +58,9 @@ func TestPEMDecode(t *testing.T) {
 		forEachAlgorithm(t, func(t *testing.T, d algorithmDetails) {
 			key := fixtureFor(t, d, 0)
 
-			encodings := map[string]string{
-				"PKCS8": pkcs8PEM(t, key),
-			}
-
-			// is there a legacy option?
-			legacy := legacyPEM(t, key)
-			if legacy != "" {
-				encodings["legacy"] = legacy
+			encodings := map[string]string{"PKCS8": pkcs8PEM(t, key)}
+			if hasLegacyEncoding(d) { // PKCS#1 for RSA, SEC 1 for ECDSA; ML-DSA has none
+				encodings["legacy"] = legacyPEM(t, key)
 			}
 
 			for encName, canonical := range encodings {
