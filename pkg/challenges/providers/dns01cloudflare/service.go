@@ -6,7 +6,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/cloudflare/cloudflare-go/v6"
+	"github.com/cloudflare/cloudflare-go/v7"
 	"go.uber.org/zap"
 )
 
