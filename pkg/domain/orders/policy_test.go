@@ -8,11 +8,19 @@ import (
 	"certwarden-backend/pkg/domain/private_keys"
 	"certwarden-backend/pkg/output"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"database/sql"
+	"encoding/asn1"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/julienschmidt/httprouter"
 	"go.uber.org/zap"
@@ -243,7 +251,8 @@ func TestOrderPolicyValidateOrderPayload(t *testing.T) {
 }
 
 func TestOrderPolicyYAMLUnmarshal(t *testing.T) {
-	rawYAML := `
+	t.Run("valid yaml", func(t *testing.T) {
+		rawYAML := `
 orders:
   policy:
     allowed_identifier_sets:
@@ -253,23 +262,144 @@ orders:
       - example.com
       - "*.example.com"
 `
-	var cfg struct {
-		Orders Config `yaml:"orders"`
-	}
-	if err := yaml.Unmarshal([]byte(rawYAML), &cfg); err != nil {
-		t.Fatalf("failed to unmarshal yaml: %v", err)
+		var cfg struct {
+			Orders Config `yaml:"orders"`
+		}
+		if err := yaml.Unmarshal([]byte(rawYAML), &cfg); err != nil {
+			t.Fatalf("failed to unmarshal yaml: %v", err)
+		}
+
+		policy, err := newOrderPolicy(&cfg.Orders.Policy)
+		if err != nil {
+			t.Fatalf("failed to compile unmarshaled policy: %v", err)
+		}
+		if err := policy.ValidateIdentifiers([]string{"*.example.com", "example.com"}); err != nil {
+			t.Fatalf("expected identifiers to be allowed, got: %v", err)
+		}
+		if err := policy.ValidateIdentifiers([]string{"example.com"}); !errors.Is(err, ErrOrderPolicyDenied) {
+			t.Fatalf("expected missing SAN to be denied, got: %v", err)
+		}
+	})
+
+	t.Run("unknown field in orders.policy fails fast", func(t *testing.T) {
+		rawYAML := `
+orders:
+  policy:
+    allowed_identifier_set:
+      - - example.com
+`
+		var cfg struct {
+			Orders Config `yaml:"orders"`
+		}
+		err := yaml.Unmarshal([]byte(rawYAML), &cfg)
+		if !errors.Is(err, ErrOrderPolicyInvalid) {
+			t.Fatalf("expected ErrOrderPolicyInvalid for typo field, got: %v", err)
+		}
+	})
+
+	t.Run("unknown field in orders fails fast", func(t *testing.T) {
+		rawYAML := `
+orders:
+  polcy:
+    allowed_identifiers:
+      - example.com
+`
+		var cfg struct {
+			Orders Config `yaml:"orders"`
+		}
+		err := yaml.Unmarshal([]byte(rawYAML), &cfg)
+		if !errors.Is(err, ErrOrderPolicyInvalid) {
+			t.Fatalf("expected ErrOrderPolicyInvalid for unknown orders field, got: %v", err)
+		}
+	})
+}
+
+func TestOrderPolicyRejectsCSRSANOverrideAndMismatch(t *testing.T) {
+	policy, err := newOrderPolicy(&PolicyConfig{
+		AllowedIdentifierSets: [][]string{
+			{"example.com", "*.example.com"},
+			{"other.example.org"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("failed to compile policy: %v", err)
 	}
 
-	policy, err := newOrderPolicy(&cfg.Orders.Policy)
-	if err != nil {
-		t.Fatalf("failed to compile unmarshaled policy: %v", err)
-	}
-	if err := policy.ValidateIdentifiers([]string{"*.example.com", "example.com"}); err != nil {
-		t.Fatalf("expected identifiers to be allowed, got: %v", err)
-	}
-	if err := policy.ValidateIdentifiers([]string{"example.com"}); !errors.Is(err, ErrOrderPolicyDenied) {
-		t.Fatalf("expected missing SAN to be denied, got: %v", err)
-	}
+	t.Run("rejects SAN extra extension OID 2.5.29.17", func(t *testing.T) {
+		cert := &certificates.Certificate{
+			Subject:         "example.com",
+			SubjectAltNames: []string{"*.example.com"},
+			CSRExtraExtensions: []certificates.CertExtension{
+				{
+					Extension: pkix.Extension{
+						Id:    asn1.ObjectIdentifier{2, 5, 29, 17},
+						Value: []byte{0x30, 0x00},
+					},
+					Description: "san override",
+				},
+			},
+		}
+		if checkErr := policy.ValidateCertificate(cert); !errors.Is(checkErr, ErrOrderPolicyDenied) {
+			t.Fatalf("expected ErrOrderPolicyDenied for SAN OID 2.5.29.17, got: %v", checkErr)
+		}
+	})
+
+	t.Run("rejects existing order and cert belonging to different allowed sets", func(t *testing.T) {
+		mismatched := &Order{
+			ID:             7,
+			Status:         "pending",
+			DnsIdentifiers: []string{"example.com", "*.example.com"},
+			Certificate: certificates.Certificate{
+				ID:      1,
+				Name:    "test-cert",
+				Subject: "other.example.org",
+			},
+		}
+		if checkErr := policy.ValidateExistingOrder(mismatched); !errors.Is(checkErr, ErrOrderPolicyDenied) {
+			t.Fatalf("expected ErrOrderPolicyDenied for mismatched allowed sets, got: %v", checkErr)
+		}
+	})
+
+	t.Run("ValidateCSR rejects altered DNS names and non-DNS SANs", func(t *testing.T) {
+		key, keyErr := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		if keyErr != nil {
+			t.Fatalf("failed to generate key: %v", keyErr)
+		}
+
+		matchingCSR, csrErr := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{
+			Subject:  pkix.Name{CommonName: "example.com"},
+			DNSNames: []string{"example.com", "*.example.com"},
+		}, key)
+		if csrErr != nil {
+			t.Fatalf("failed to create matching CSR: %v", csrErr)
+		}
+		if checkErr := policy.ValidateCSR(matchingCSR, []string{"example.com", "*.example.com"}); checkErr != nil {
+			t.Fatalf("expected matching CSR to pass, got: %v", checkErr)
+		}
+
+		rogueCSR, csrErr := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{
+			Subject:  pkix.Name{CommonName: "example.com"},
+			DNSNames: []string{"other.example.org"},
+		}, key)
+		if csrErr != nil {
+			t.Fatalf("failed to create rogue CSR: %v", csrErr)
+		}
+		if checkErr := policy.ValidateCSR(rogueCSR, []string{"example.com", "*.example.com"}); !errors.Is(checkErr, ErrOrderPolicyDenied) {
+			t.Fatalf("expected ErrOrderPolicyDenied for mismatched CSR DNSNames, got: %v", checkErr)
+		}
+
+		ipCSR, csrErr := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{
+			Subject:     pkix.Name{CommonName: "example.com"},
+			DNSNames:    []string{"example.com", "*.example.com"},
+			IPAddresses: []net.IP{net.ParseIP("192.0.2.1")},
+		}, key)
+		if csrErr != nil {
+			t.Fatalf("failed to create IP CSR: %v", csrErr)
+		}
+		if checkErr := policy.ValidateCSR(ipCSR, []string{"example.com", "*.example.com"}); !errors.Is(checkErr, ErrOrderPolicyDenied) {
+			t.Fatalf("expected ErrOrderPolicyDenied for non-DNS SAN in CSR, got: %v", checkErr)
+		}
+	})
 }
 
 type policyTestCertStorage struct {
@@ -300,10 +430,11 @@ func (a policyTestCertApp) GetAcctsService() *acme_accounts.Service { return &ac
 type policyTestOrderStorage struct {
 	Storage
 
-	t                  *testing.T
-	incompleteOrderID  int
-	existingOrder      *Order
-	postNewOrderCalled bool
+	t                   *testing.T
+	incompleteOrderID   int
+	existingOrder       *Order
+	postNewOrderCalled  bool
+	markedInvalidOrders []int
 }
 
 func (s *policyTestOrderStorage) GetNewestIncompleteCertOrderId(_ int) (int, error) {
@@ -324,6 +455,11 @@ func (s *policyTestOrderStorage) PostNewOrder(_ *NewOrderAcmePayload) (int, erro
 	s.postNewOrderCalled = true
 	s.t.Errorf("PostNewOrder must not be called when order is denied by policy")
 	return 0, errors.New("unexpected PostNewOrder call")
+}
+
+func (s *policyTestOrderStorage) PutOrderStatusInvalid(orderID int, _ time.Time) error {
+	s.markedInvalidOrders = append(s.markedInvalidOrders, orderID)
+	return nil
 }
 
 func newPolicyTestCertService(t *testing.T, cert *certificates.Certificate) *certificates.Service {
@@ -395,9 +531,11 @@ func TestFulfillExistingOrderAndWorkerBlockedByPolicy(t *testing.T) {
 		t.Fatalf("failed to compile policy: %v", err)
 	}
 
+	futureExpiry := time.Now().Add(time.Hour)
 	pendingOrder := &Order{
 		ID:             42,
 		Status:         "pending",
+		Expires:        &futureExpiry,
 		DnsIdentifiers: []string{"example.com", "rogue.example.com"},
 		Certificate: certificates.Certificate{
 			ID:              1,
@@ -440,4 +578,61 @@ func TestFulfillExistingOrderAndWorkerBlockedByPolicy(t *testing.T) {
 	// 3. Background fulfill worker aborts cleanly without touching ACME.
 	job := &orderFulfillJob{service: svc, orderID: 42}
 	job.Do(0)
+	if len(store.markedInvalidOrders) != 0 {
+		t.Fatalf("non-expired pending order should not be marked invalid, got %v", store.markedInvalidOrders)
+	}
+}
+
+func TestExpiredPolicyBlockedPendingOrderIsInvalidated(t *testing.T) {
+	policy, err := newOrderPolicy(&PolicyConfig{
+		AllowedIdentifierSets: [][]string{
+			{"example.com", "*.example.com"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("failed to compile policy: %v", err)
+	}
+
+	pastExpiry := time.Now().Add(-time.Hour)
+	expiredOrder := &Order{
+		ID:             99,
+		Status:         "pending",
+		Expires:        &pastExpiry,
+		DnsIdentifiers: []string{"example.com", "rogue.example.com"},
+		Certificate: certificates.Certificate{
+			ID:              1,
+			Name:            "test-cert",
+			Subject:         "example.com",
+			SubjectAltNames: []string{"rogue.example.com"},
+		},
+	}
+
+	store := &policyTestOrderStorage{
+		t:                 t,
+		incompleteOrderID: 99,
+		existingOrder:     expiredOrder,
+	}
+	svc := &Service{
+		logger:       zap.NewNop().Sugar(),
+		storage:      store,
+		certificates: newPolicyTestCertService(t, &expiredOrder.Certificate),
+		orderPolicy:  policy,
+	}
+
+	// Expired blocked order is invalidated, then falls through to validating the cert (still denied -> 403).
+	_, outErr := svc.placeNewOrderAndFulfill(1, true)
+	if outErr == nil || outErr.StatusCode != http.StatusForbidden {
+		t.Fatalf("expected 403 after invalidating expired order, got %v", outErr)
+	}
+	if len(store.markedInvalidOrders) != 1 || store.markedInvalidOrders[0] != 99 {
+		t.Fatalf("expected expired order 99 to be marked invalid, got %v", store.markedInvalidOrders)
+	}
+
+	// Background worker also invalidates expired blocked order.
+	store.markedInvalidOrders = nil
+	job := &orderFulfillJob{service: svc, orderID: 99}
+	job.Do(0)
+	if len(store.markedInvalidOrders) != 1 || store.markedInvalidOrders[0] != 99 {
+		t.Fatalf("expected worker to mark expired order 99 invalid, got %v", store.markedInvalidOrders)
+	}
 }

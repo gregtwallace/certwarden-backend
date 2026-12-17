@@ -12,6 +12,30 @@ import (
 func (service *Service) placeNewOrderAndFulfill(certId int, highPriority bool) (*Order, *output.JsonError) {
 	// dont allow new order if a pending order exists
 	orderId, err := service.storage.GetNewestIncompleteCertOrderId(certId)
+
+	// If a policy is active and the existing incomplete order violates it:
+	// - if already expired, mark it invalid so renewals are not permanently blocked
+	// - otherwise refuse to retry it
+	if err == nil && service.orderPolicy != nil {
+		existingOrder, outErr := service.getOrder(certId, orderId)
+		if outErr != nil {
+			return nil, outErr
+		}
+		if policyErr := service.orderPolicy.ValidateExistingOrder(existingOrder); policyErr != nil {
+			if existingOrder.Expires != nil && !time.Now().Before(*existingOrder.Expires) {
+				service.logger.Warnf("orders: marking expired policy-blocked order %d invalid (%s)", orderId, policyErr)
+				if markErr := service.storage.PutOrderStatusInvalid(orderId, time.Now()); markErr != nil {
+					service.logger.Error(markErr)
+					return nil, output.ErrorJsonErrStorageGeneric(markErr)
+				}
+				err = sql.ErrNoRows
+			} else {
+				service.logger.Warnf("orders: blocked retry of pending order %d (%s)", orderId, policyErr)
+				return nil, output.ErrorJsonErrForbidden(policyErr)
+			}
+		}
+	}
+
 	//nolint:gocritic // TODO: This code needs a refactor anyway, so leave the logic as-is for now
 	if errors.Is(err, sql.ErrNoRows) {
 		// no existing incomplete order, make a new one
@@ -23,7 +47,7 @@ func (service *Service) placeNewOrderAndFulfill(certId int, highPriority bool) (
 		}
 
 		// enforce order identifier policy before touching ACME services or account keys
-		if err := service.orderPolicy.ValidateIdentifiers(certIdentifiers(cert)); err != nil {
+		if err := service.orderPolicy.ValidateCertificate(cert); err != nil {
 			service.logger.Warnf("orders: blocked new order for cert '%s' (%s)", cert.Name, err)
 			return nil, output.ErrorJsonErrForbidden(err)
 		}
@@ -85,16 +109,6 @@ func (service *Service) placeNewOrderAndFulfill(certId int, highPriority bool) (
 	} else {
 		// continue with existing order
 		service.logger.Debugf("orders: create new order is retrying existing pending order instead of creating new")
-		if service.orderPolicy != nil {
-			existingOrder, outErr := service.getOrder(certId, orderId)
-			if outErr != nil {
-				return nil, outErr
-			}
-			if err := service.orderPolicy.ValidateExistingOrder(existingOrder); err != nil {
-				service.logger.Warnf("orders: blocked retry of pending order %d (%s)", orderId, err)
-				return nil, output.ErrorJsonErrForbidden(err)
-			}
-		}
 	}
 
 	// kickoff order fulfillment (async)

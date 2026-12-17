@@ -26,6 +26,11 @@ func (j *orderFulfillJob) Do(workerID int) {
 	// enforce order identifier policy before performing ACME authorizations or CSR finalization
 	if err := j.service.orderPolicy.ValidateExistingOrder(order); err != nil {
 		j.service.logger.Errorf("orders: fulfilling worker %d: blocked order %d (%s)", workerID, order.ID, err)
+		if order.Expires != nil && !time.Now().Before(*order.Expires) {
+			if markErr := j.service.storage.PutOrderStatusInvalid(order.ID, time.Now()); markErr != nil {
+				j.service.logger.Errorf("orders: fulfilling worker %d: failed to mark expired policy-blocked order %d invalid (%s)", workerID, order.ID, markErr)
+			}
+		}
 		return // done, blocked by policy
 	}
 
@@ -49,6 +54,12 @@ func (j *orderFulfillJob) Do(workerID int) {
 	if err != nil {
 		j.service.logger.Errorf("orders: fulfilling worker %d: make csr error: %s", workerID, err)
 		return // done, failed
+	}
+
+	// verify generated CSR identifiers match the active order policy
+	if err := j.service.orderPolicy.ValidateCSR(csr, certIdentifiers(&order.Certificate)); err != nil {
+		j.service.logger.Errorf("orders: fulfilling worker %d: blocked order %d CSR (%s)", workerID, order.ID, err)
+		return // done, blocked by policy
 	}
 
 	// acmeOrder to hold the Order responses and to later update storage
@@ -97,6 +108,12 @@ fulfillLoop:
 		// time that elapsed during other statuses that were being worked on
 		if acmeOrder.Status != "processing" {
 			bo.Reset()
+		}
+
+		// verify live ACME order identifiers against the active order policy before authorizing or finalizing
+		if err := j.service.orderPolicy.ValidateMatchingIdentifiers(acmeOrder.Identifiers.DnsIdentifiers(), certIdentifiers(&order.Certificate)); err != nil {
+			j.service.logger.Errorf("orders: fulfilling worker %d: blocked live ACME order %d (%s)", workerID, order.ID, err)
+			return // done, blocked by policy
 		}
 
 		// action depends on order's current Status
