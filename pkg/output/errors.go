@@ -40,6 +40,13 @@ func ErrorJsonErrInternal(err error) *JsonError {
 
 var ErrJsonUnauthorized = &JsonError{StatusCode: 401, Message: "unauthorized"}
 
+func ErrorJsonErrForbidden(err error) *JsonError {
+	return &JsonError{
+		StatusCode: 403,
+		Message:    fmt.Sprintf("error: forbidden (%s)", err),
+	}
+}
+
 // storage
 
 func ErrorJsonErrStorageGeneric(err error) *JsonError {

@@ -97,7 +97,7 @@ func (service *Service) orderExpiringCerts() {
 					orders[i].Certificate.Name, ari.SuggestedWindow.Start, ari.SuggestedWindow.End, renewalTime)
 				_, outErr := service.placeNewOrderAndFulfill(orders[i].Certificate.ID, false)
 				if outErr != nil {
-					service.logger.Errorf("orders: auto order failed to place new order for cert %s (%s)", orders[i].Certificate.Name, err)
+					service.logger.Errorf("orders: auto order failed to place new order for cert %s (%s)", orders[i].Certificate.Name, outErr)
 				} else {
 					addedMu.Lock()
 					addedCount++

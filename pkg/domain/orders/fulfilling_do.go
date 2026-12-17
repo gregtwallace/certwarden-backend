@@ -23,6 +23,12 @@ func (j *orderFulfillJob) Do(workerID int) {
 	// always info log ordering
 	j.service.logger.Infof("orders: fulfilling worker %d: ordering order id %d (certificate name: %s, subject: %s)", workerID, order.ID, order.Certificate.Name, order.Certificate.Subject)
 
+	// enforce order identifier policy before performing ACME authorizations or CSR finalization
+	if err := j.service.orderPolicy.ValidateExistingOrder(order); err != nil {
+		j.service.logger.Errorf("orders: fulfilling worker %d: blocked order %d (%s)", workerID, order.ID, err)
+		return // done, blocked by policy
+	}
+
 	// update certificate timestamp after fulfiller is done
 	defer func() {
 		err = j.service.storage.PutCertUpdatedAt(order.Certificate.ID, time.Now())

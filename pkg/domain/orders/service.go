@@ -81,10 +81,12 @@ type Service struct {
 
 	postProcessing  *job_manager.Manager[*postProcessJob]
 	orderFulfilling *job_manager.Manager[*orderFulfillJob]
+
+	orderPolicy *orderPolicy
 }
 
-// NewService creates a new private_key service
-func NewService(app App) (*Service, error) {
+// NewService creates a new orders service
+func NewService(app App, cfg *Config) (*Service, error) {
 	service := new(Service)
 
 	// shutdown context
@@ -130,8 +132,22 @@ func NewService(app App) (*Service, error) {
 	service.serverCertificateName = app.HttpsCertificateName()
 	service.loadHttpsCertificateFunc = app.LoadHttpsCertificate
 
-	// default shell path for post processing
+	// order identifier policy (optional)
+	var policyCfg *PolicyConfig
+	if cfg != nil {
+		policyCfg = &cfg.Policy
+	}
 	var err error
+	service.orderPolicy, err = newOrderPolicy(policyCfg)
+	if err != nil {
+		return nil, err
+	}
+	if service.orderPolicy != nil {
+		service.logger.Infof("orders: identifier policy enabled (%d allowed identifier set(s), %d allowed identifier(s))",
+			len(service.orderPolicy.allowedSets), len(service.orderPolicy.allowedIdentifiers))
+	}
+
+	// default shell path for post processing
 	service.defaultShellPath, err = exec.LookPath("powershell.exe")
 	if err != nil {
 		service.logger.Debugf("orders: unable to find powershell (%s)", err)

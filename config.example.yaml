@@ -234,3 +234,21 @@
         'account':
           'email': 'user@example.com'
           'global_api_key': '12345abcde'
+
+# Optional order policy (config-only; cannot be modified via the UI or API).
+# Enforced strictly before ACME newOrder requests (manual and automatic renewals)
+# and before fulfilling existing incomplete orders. Omit or leave empty to disable.
+'orders':
+  'policy':
+    # If non-empty, an order's exact set of DNS identifiers (Subject + Additional SANs,
+    # case-insensitive, order-independent) must match one of the configured sets.
+    'allowed_identifier_sets':
+      - - 'example.com'
+        - '*.example.com'
+        - '*.app.example.com'
+    # If non-empty, every DNS identifier in an order must be explicitly listed here
+    # (literal match, case-insensitive; '*.example.com' matches only '*.example.com').
+    'allowed_identifiers':
+      - 'example.com'
+      - '*.example.com'
+      - '*.app.example.com'

@@ -7,6 +7,7 @@ import (
 	"certwarden-backend/pkg/domain/app/auth"
 	"certwarden-backend/pkg/domain/app/backup"
 	"certwarden-backend/pkg/domain/app/updater"
+	"certwarden-backend/pkg/domain/orders"
 	"errors"
 	"fmt"
 	"io"
@@ -50,6 +51,7 @@ type config struct {
 	Backup                    backup.Config     `yaml:"backup"`
 	Updater                   updater.Config    `yaml:"updater"`
 	Challenges                challenges.Config `yaml:"challenges"`
+	Orders                    orders.Config     `yaml:"orders"`
 }
 
 // httpAddress() returns formatted http server address string

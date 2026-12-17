@@ -22,6 +22,12 @@ func (service *Service) placeNewOrderAndFulfill(certId int, highPriority bool) (
 			return nil, outErr
 		}
 
+		// enforce order identifier policy before touching ACME services or account keys
+		if err := service.orderPolicy.ValidateIdentifiers(certIdentifiers(cert)); err != nil {
+			service.logger.Warnf("orders: blocked new order for cert '%s' (%s)", cert.Name, err)
+			return nil, output.ErrorJsonErrForbidden(err)
+		}
+
 		// get account key
 		key, err := cert.Account.AcmeAccountKey()
 		if err != nil {
@@ -36,7 +42,13 @@ func (service *Service) placeNewOrderAndFulfill(certId int, highPriority bool) (
 			return nil, output.ErrorJsonErrInternal(err)
 		}
 
-		acmeResponse, err := acmeService.NewOrder(service.NewOrderPayload(cert), key)
+		newOrderPayload := service.NewOrderPayload(cert)
+		if err := service.orderPolicy.ValidateOrderPayload(&newOrderPayload); err != nil {
+			service.logger.Warnf("orders: blocked new order for cert '%s' (%s)", cert.Name, err)
+			return nil, output.ErrorJsonErrForbidden(err)
+		}
+
+		acmeResponse, err := acmeService.NewOrder(newOrderPayload, key)
 		if err != nil {
 			service.logger.Error(err)
 			return nil, output.ErrorJsonErrInternal(err)
@@ -73,6 +85,16 @@ func (service *Service) placeNewOrderAndFulfill(certId int, highPriority bool) (
 	} else {
 		// continue with existing order
 		service.logger.Debugf("orders: create new order is retrying existing pending order instead of creating new")
+		if service.orderPolicy != nil {
+			existingOrder, outErr := service.getOrder(certId, orderId)
+			if outErr != nil {
+				return nil, outErr
+			}
+			if err := service.orderPolicy.ValidateExistingOrder(existingOrder); err != nil {
+				service.logger.Warnf("orders: blocked retry of pending order %d (%s)", orderId, err)
+				return nil, output.ErrorJsonErrForbidden(err)
+			}
+		}
 	}
 
 	// kickoff order fulfillment (async)

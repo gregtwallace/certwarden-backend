@@ -83,6 +83,16 @@ func (service *Service) FulfillExistingOrder(w http.ResponseWriter, r *http.Requ
 	if outErr != nil {
 		return outErr
 	}
+	if service.orderPolicy != nil {
+		existingOrder, orderErr := service.getOrder(certId, orderId)
+		if orderErr != nil {
+			return orderErr
+		}
+		if err := service.orderPolicy.ValidateExistingOrder(existingOrder); err != nil {
+			service.logger.Warnf("orders: blocked fulfillment of order %d (%s)", orderId, err)
+			return output.ErrorJsonErrForbidden(err)
+		}
+	}
 	// end validation
 
 	// add to order fulfillment queue
