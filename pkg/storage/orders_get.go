@@ -50,6 +50,7 @@ func (store *Storage) GetAllValidCurrentOrders(q pagination_sort.Query) (ordersS
 		c.csr_org, c.csr_ou, c.csr_country, c.csr_state, c.csr_city, c.csr_extra_extensions, c.preferred_root_cn,
 		c.last_access, c.created_at, c.updated_at, c.api_key, c.api_key_new, c.api_key_via_url, c.post_processing_command, 
 		c.post_processing_environment, c.post_processing_client_address, c.post_processing_client_key, c.profile,
+		c.tech_phone, c.tech_email,
 		
 		/* cert's key */
 		ck.id, ck.name, ck.description, ck.algorithm, ck.pem, ck.api_key, ck.api_key_new,
@@ -177,6 +178,8 @@ func (store *Storage) GetAllValidCurrentOrders(q pagination_sort.Query) (ordersS
 			&oneOrder.certificate.postProcessingClientAddress,
 			&oneOrder.certificate.postProcessingClientKeyB64,
 			&oneOrder.certificate.profile,
+			&oneOrder.certificate.techPhone,
+			&oneOrder.certificate.techEmail,
 
 			&oneOrder.certificate.certificateKeyDb.id,
 			&oneOrder.certificate.certificateKeyDb.name,
@@ -299,6 +302,7 @@ func (store *Storage) GetOrdersByCert(certId int, q pagination_sort.Query) (orde
 		c.last_access, c.created_at, c.updated_at,
 		c.api_key, c.api_key_new, c.api_key_via_url, c.post_processing_command, c.post_processing_environment,
 		c.post_processing_client_address, c.post_processing_client_key, c.profile,
+		c.tech_phone, c.tech_email,
 		
 		/* cert's key */
 		ck.id, ck.name, ck.description, ck.algorithm, ck.pem, ck.api_key, ck.api_key_new, ck.api_key_disabled,
@@ -397,6 +401,8 @@ func (store *Storage) GetOrdersByCert(certId int, q pagination_sort.Query) (orde
 			&oneOrder.certificate.postProcessingClientAddress,
 			&oneOrder.certificate.postProcessingClientKeyB64,
 			&oneOrder.certificate.profile,
+			&oneOrder.certificate.techPhone,
+			&oneOrder.certificate.techEmail,
 
 			&oneOrder.certificate.certificateKeyDb.id,
 			&oneOrder.certificate.certificateKeyDb.name,
@@ -592,7 +598,7 @@ func (store *Storage) GetOrders(orderIDs []int) (ordersSlice []*orders.Order, _ 
 		c.csr_org, c.csr_ou, c.csr_country, c.csr_state, c.csr_city, c.csr_extra_extensions, c.preferred_root_cn,
 		c.last_access, c.created_at, c.updated_at,
 		c.api_key, c.api_key_new, c.api_key_via_url, c.post_processing_command, c.post_processing_environment,
-		c.post_processing_client_address, c.post_processing_client_key, c.profile, 
+		c.post_processing_client_address, c.post_processing_client_key, c.profile, c.tech_phone, c.tech_email,
 		
 		/* cert's key */
 		ck.id, ck.name, ck.description, ck.algorithm, ck.pem, ck.api_key, ck.api_key_new, ck.api_key_disabled,
@@ -680,6 +686,8 @@ func (store *Storage) GetOrders(orderIDs []int) (ordersSlice []*orders.Order, _ 
 			&oneOrder.certificate.postProcessingClientAddress,
 			&oneOrder.certificate.postProcessingClientKeyB64,
 			&oneOrder.certificate.profile,
+			&oneOrder.certificate.techPhone,
+			&oneOrder.certificate.techEmail,
 
 			&oneOrder.certificate.certificateKeyDb.id,
 			&oneOrder.certificate.certificateKeyDb.name,
@@ -808,7 +816,7 @@ func (store *Storage) getCertNewestValidOrder(certId int, certName string) (*ord
 		c.csr_org, c.csr_ou, c.csr_country, c.csr_state, c.csr_city, c.csr_extra_extensions, c.preferred_root_cn,
 		c.last_access, c.created_at, c.updated_at,
 		c.api_key, c.api_key_new, c.api_key_via_url, c.post_processing_command, c.post_processing_environment,
-		c.post_processing_client_address, c.post_processing_client_key, c.profile,
+		c.post_processing_client_address, c.post_processing_client_key, c.profile, c.tech_phone, c.tech_email,
 		
 		/* cert's key */
 		ck.id, ck.name, ck.description, ck.algorithm, ck.pem, ck.api_key, ck.api_key_new, ck.api_key_disabled,
@@ -909,6 +917,8 @@ func (store *Storage) getCertNewestValidOrder(certId int, certName string) (*ord
 		&oneOrder.certificate.postProcessingClientAddress,
 		&oneOrder.certificate.postProcessingClientKeyB64,
 		&oneOrder.certificate.profile,
+		&oneOrder.certificate.techPhone,
+		&oneOrder.certificate.techEmail,
 
 		&oneOrder.certificate.certificateKeyDb.id,
 		&oneOrder.certificate.certificateKeyDb.name,
