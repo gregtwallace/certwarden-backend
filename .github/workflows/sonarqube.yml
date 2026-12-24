@@ -31,9 +31,23 @@ jobs:
       - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad #v1.2.0
         id: auth
 
+      - name: Extract version from app.go
+        id: version
+        run: |
+          # Matches patterns like 1.2.3 or 1.2.3-beta.1
+          VER=$(grep -m 1 -oP 'const\s+appVersion\s*=\s*["\x27]\K[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?(?=["\x27])' pkg/domain/app/app.go)
+          
+          if [ -z "$VER" ]; then
+            echo "Error: Version not found"
+            exit 1
+          fi
+          
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         with:
           args: >
             -Dsonar.organization=${{ steps.auth.outputs.organization }}
             -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+            -Dsonar.projectVersion=${{ steps.version.outputs.version }}
