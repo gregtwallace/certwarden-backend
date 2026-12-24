@@ -1,0 +1,53 @@
+name: SonarQube Analysis
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  sonarqube:
+    name: SonarQube
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: read
+      id-token: write
+    
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad #v1.2.0
+        id: auth
+
+      - name: Extract version from app.go
+        id: version
+        run: |
+          # Matches only X.Y.Z (e.g. 1.2.3); rejects suffixes like -beta
+          VER=$(sed -nE 's/^[[:space:]]*const[[:space:]]+appVersion([[:space:]]+string)?[[:space:]]*=[[:space:]]*("([0-9]+\.[0-9]+\.[0-9]+)"|`([0-9]+\.[0-9]+\.[0-9]+)`).*/\3\4/p' pkg/domain/app/app.go | head -n 1)
+
+          if [ -z "$VER" ]; then
+            echo "Error: expected X.Y.Z appVersion in pkg/domain/app/app.go" >&2
+            exit 1
+          fi
+
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: >
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+            -Dsonar.projectVersion=${{ steps.version.outputs.version }}
