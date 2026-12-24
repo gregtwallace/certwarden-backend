@@ -17,12 +17,12 @@ jobs:
       id-token: write
     
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
 
       - name: Cache SonarQube packages
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
@@ -38,7 +38,7 @@ jobs:
           VER=$(grep -m 1 -oP 'const\s+appVersion\s*=\s*["\x27]\K[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?(?=["\x27])' pkg/domain/app/app.go)
           
           if [ -z "$VER" ]; then
-            echo "Error: Version not found"
+            echo "Error: Version not found" >&2
             exit 1
           fi
           
